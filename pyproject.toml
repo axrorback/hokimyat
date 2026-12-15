@@ -1,0 +1,25 @@
+[project]
+name = "hokimyat"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "axrorback", email = "axrorback@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "aiogram>=3.34.0",
+    "django>=6.1.4",
+    "djangorestframework>=3.18.3",
+    "dotenv>=0.9.9",
+    "eskiz-sms>=1.0.1",
+    "requests>=2.34.2",
+    "whitenoise>=6.12.0",
+]
+
+[project.scripts]
+hokimyat = "hokimyat:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
