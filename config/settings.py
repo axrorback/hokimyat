@@ -29,6 +29,8 @@ DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 
+CSRF_TRUSTED_ORIGINS = ['https://bot.agropulse.uz']
+
 CORS_ALLOW_ALL_ORIGINS = True
 
 X_FRAME_OPTIONS = "ALLOWALL"
