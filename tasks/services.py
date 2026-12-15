@@ -2,11 +2,9 @@ from urllib.parse import urlencode
 import requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
-
 from .models import OrinbosarGroup, Task
 
 User = get_user_model()
-
 
 def is_user_in_telegram_group(tg_user_id: str, tg_chat_id: str) -> bool:
     if not tg_user_id or not tg_chat_id or not getattr(settings, "TELEGRAM_BOT_TOKEN", None):
@@ -29,7 +27,6 @@ def is_user_in_telegram_group(tg_user_id: str, tg_chat_id: str) -> bool:
 
 
 def user_can_work_on_task(user, task: Task, tg_user_id: str | None = None) -> tuple[bool, str]:
-
     if not user or not user.is_authenticated or not user.is_active:
         return False, "Foydalanuvchi faol emas."
 
@@ -58,24 +55,48 @@ def user_can_work_on_task(user, task: Task, tg_user_id: str | None = None) -> tu
     return True, ""
 
 
+def build_task_webapp_url(task: Task) -> str:
+    """
+    Telegram ichida Mini App ni ochuvchi havola qaytaradi:
+    https://t.me/<bot_username>/<short_name>?startapp=task_<id>
+    """
+    bot_username = getattr(settings, "TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
+    short_name = getattr(settings, "TELEGRAM_MINIAPP_SHORT_NAME", "").strip()
+
+    if bot_username and short_name:
+        return f"https://t.me/{bot_username}/{short_name}?startapp=task_{task.pk}"
+
+    base_url = getattr(settings, "TASK_EVIDENCE_WEBAPP_URL", "").strip()
+    if not base_url:
+        raise ValueError(
+            "settings.py da TELEGRAM_BOT_USERNAME / TELEGRAM_MINIAPP_SHORT_NAME yoki TASK_EVIDENCE_WEBAPP_URL sozlanmagan."
+        )
+    sep = "&" if "?" in base_url else "?"
+    return f"{base_url}{sep}{urlencode({'task': task.pk})}"
+
+
 def notify_orinbosar_group_about_task(task: Task) -> bool:
-    """Task yaratilganda o'rinbosar TG guruhiga xabar va WebApp havolasini yuboradi."""
+    """Task yaratilganda o'rinbosar TG guruhiga xabar va Mini App havolasini yuboradi."""
     group = task.tg_group
+    if not group and task.assigned_to_id:
+        group = OrinbosarGroup.objects.filter(orinbosar=task.assigned_to, is_active=True).first()
+        if group:
+            task.tg_group = group
+            task.save(update_fields=["tg_group"])
+
     if not group or not getattr(settings, "TELEGRAM_BOT_TOKEN", None):
         return False
 
-    base_webapp_url = getattr(settings, "TASK_EVIDENCE_WEBAPP_URL", "")
-    if not base_webapp_url:
+    try:
+        webapp_url = build_task_webapp_url(task)
+    except ValueError:
         return False
-
-    sep = "&" if "?" in base_webapp_url else "?"
-    webapp_url = f"{base_webapp_url}{sep}{urlencode({'task': task.pk})}"
 
     text = (
         f"📌 <b>Yangi topshiriq biriktirildi!</b>\n"
         f"<b>Sarlavha:</b> {task.title}\n"
         f"<b>O‘rinbosar:</b> {task.assigned_to}\n"
-        f"<b>Hudud:</b> {task.location_area or task.tg_group.areas_note or 'Ko‘rsatilmagan'}\n"
+        f"<b>Hudud:</b> {task.location_area or group.areas_note or 'Ko‘rsatilmagan'}\n"
         f"<b>Holat:</b> {task.progress}%\n\n"
         f"Guruh a’zolari joyida real-time rasmga olib biriktirishi mumkin."
     )
@@ -89,7 +110,7 @@ def notify_orinbosar_group_about_task(task: Task) -> bool:
                 [
                     {
                         "text": "📸 Taskka rasm biriktirish (WebApp)",
-                        "web_app": {"url": webapp_url},
+                        "url": webapp_url,
                     }
                 ]
             ]
