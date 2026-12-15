@@ -8,12 +8,13 @@
   <style>
     body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 16px; }
     .box { max-width: 520px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 16px; }
-    video, canvas { width: 100%; border-radius: 8px; background: #000; }
-    button { width: 100%; padding: 10px; margin-top: 10px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; }
+    video, canvas { width: 100%; border-radius: 8px; background: #000; margin-top: 8px; }
+    button { width: 100%; padding: 10px; margin-top: 8px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; }
     button.secondary { background: #334155; }
+    button.warn { background: #b45309; }
     .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
     .thumbs img { width: 100%; height: 80px; object-fit: cover; border-radius: 6px; }
-    .meta { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+    .meta { font-size: 12px; color: #94a3b8; margin-top: 8px; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -25,20 +26,26 @@
       <p class="meta" id="resolved-task-badge">Topshiriq ID aniqlanmoqda...</p>
     {% endif %}
 
+    <button type="button" class="warn" id="enable-cam-btn">🎥 Kamerani yoqish (ruxsat berish)</button>
+    <button type="button" class="warn" id="enable-geo-btn">📍 Lokatsiyani yoqish (ruxsat berish)</button>
+
     <video id="video" autoplay playsinline muted></video>
     <canvas id="canvas" style="display:none;"></canvas>
 
     <button type="button" id="snap-btn">📷 Rasmga olish (navbatga qo‘shish)</button>
     <button type="button" class="secondary" id="upload-btn">⬆️ Barcha rasmlarni yuborish (<span id="count">0</span>)</button>
 
-    <div class="meta" id="geo-info">Lokatsiya aniqlanmoqda...</div>
+    <div class="meta" id="geo-info">Lokatsiya: hali olinmagan</div>
     <div class="meta" id="status"></div>
     <div class="thumbs" id="thumbs"></div>
   </div>
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) tg.ready();
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
     function resolveTaskId() {
       const fromTemplate = "{{ task.pk|default:'' }}";
@@ -62,6 +69,8 @@
 
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
+    const enableCamBtn = document.getElementById("enable-cam-btn");
+    const enableGeoBtn = document.getElementById("enable-geo-btn");
     const snapBtn = document.getElementById("snap-btn");
     const uploadBtn = document.getElementById("upload-btn");
     const countEl = document.getElementById("count");
@@ -71,9 +80,15 @@
 
     let currentGeo = { latitude: null, longitude: null, accuracy: null };
     const capturedPhotos = [];
+    let activeStream = null;
 
-    if ("geolocation" in navigator) {
-      navigator.geolocation.watchPosition(
+    function requestLocation() {
+      if (!("geolocation" in navigator)) {
+        geoEl.textContent = "Qurilmada Geolocation qo‘llab-quvvatlanmaydi.";
+        return;
+      }
+      geoEl.textContent = "Lokatsiya so‘ralmoqda...";
+      navigator.geolocation.getCurrentPosition(
         (pos) => {
           currentGeo = {
             latitude: pos.coords.latitude.toFixed(6),
@@ -82,27 +97,55 @@
           };
           geoEl.textContent = `GPS: ${currentGeo.latitude}, ${currentGeo.longitude} (±${Math.round(currentGeo.accuracy)}m)`;
         },
-        () => {
-          geoEl.textContent = "GPS lokatsiya olinmadi (ruxsat bering).";
+        (err) => {
+          geoEl.textContent = `GPS xatosi (${err.code}): ${err.message}. Telefon/brauzer sozlamasida lokatsiyani yoqing.`;
         },
-        { enableHighAccuracy: true }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
 
     async function startCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false,
-        });
-        video.srcObject = stream;
-      } catch (err) {
-        statusEl.textContent = "Kamerani ochib bo‘lmadi: " + err.message;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = "Bu muhitda getUserMedia mavjud emas (HTTPS va qo‘llab-quvvatlanadigan brauzer/WebView kerak).";
+        return;
+      }
+
+      if (activeStream) {
+        activeStream.getTracks().forEach((t) => t.stop());
+      }
+
+      statusEl.textContent = "Kamera ruxsati so‘ralmoqda...";
+      const constraintsList = [
+        { video: { facingMode: { ideal: "environment" } }, audio: false },
+        { video: true, audio: false },
+      ];
+
+      for (const constraints of constraintsList) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          activeStream = stream;
+          video.srcObject = stream;
+          await video.play();
+          statusEl.textContent = "✅ Kamera yoqildi.";
+          return;
+        } catch (err) {
+          if (constraints === constraintsList[constraintsList.length - 1]) {
+            statusEl.textContent =
+              `❌ Kamera ochilmadi [${err.name || "Error"}]: ${err.message}. ` +
+              `Agar bloklangan bo‘lsa, Telegram/brauzer sozlamalaridan Kamera ruxsatini bering.`;
+          }
+        }
       }
     }
 
+    enableCamBtn.addEventListener("click", startCamera);
+    enableGeoBtn.addEventListener("click", requestLocation);
+
     snapBtn.addEventListener("click", () => {
-      if (!video.videoWidth) return;
+      if (!video.videoWidth) {
+        statusEl.textContent = "Avval «Kamerani yoqish» tugmasini bosing.";
+        return;
+      }
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext("2d");
@@ -160,7 +203,9 @@
       }
     });
 
+    // Sahifa ochilganda ham bir bor urinib ko'radi (foydalanuvchi tugma bilan qayta chaqira oladi)
     startCamera();
+    requestLocation();
   </script>
 </body>
 </html>
