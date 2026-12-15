@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser
+from .models import CustomUser , AllowedPhoneNumber
 
 
 @admin.register(CustomUser)
@@ -14,3 +14,7 @@ class CustomUserAdmin(UserAdmin):
     add_fieldsets = UserAdmin.add_fieldsets + (
         ("Qo‘shimcha ma’lumotlar", {"fields": ("phone_number", "role", "telegram_id")}),
     )
+
+@admin.register(AllowedPhoneNumber)
+class AllowedPhoneNumberAdmin(admin.ModelAdmin):
+    list_display = ("phone_number",)
