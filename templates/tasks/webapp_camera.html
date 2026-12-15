@@ -20,7 +20,9 @@
   <div class="box">
     <h2>📸 Joyida real-time rasmga olish</h2>
     {% if task %}
-      <p><b>Topshiriq:</b> {{ task.title }} ({{ task.progress }}%)</p>
+      <p><b>Topshiriq (#{{ task.pk }}):</b> {{ task.title }} ({{ task.progress }}%)</p>
+    {% else %}
+      <p class="meta" id="resolved-task-badge">Topshiriq ID aniqlanmoqda...</p>
     {% endif %}
 
     <video id="video" autoplay playsinline muted></video>
@@ -38,7 +40,26 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) tg.ready();
 
-    const taskId = "{{ task.pk|default:'' }}" || new URLSearchParams(window.location.search).get("task");
+    function resolveTaskId() {
+      const fromTemplate = "{{ task.pk|default:'' }}";
+      if (fromTemplate) return fromTemplate;
+
+      const fromQuery = new URLSearchParams(window.location.search).get("task");
+      if (fromQuery) return fromQuery;
+
+      const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
+      if (startParam.startsWith("task_")) {
+        return startParam.replace("task_", "");
+      }
+      return startParam || "";
+    }
+
+    const taskId = resolveTaskId();
+    const badgeEl = document.getElementById("resolved-task-badge");
+    if (badgeEl) {
+      badgeEl.textContent = taskId ? `Topshiriq ID: #${taskId}` : "Topshiriq ID topilmadi.";
+    }
+
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
     const snapBtn = document.getElementById("snap-btn");
@@ -109,6 +130,10 @@
     uploadBtn.addEventListener("click", async () => {
       if (!capturedPhotos.length) {
         statusEl.textContent = "Avval kamida bitta rasm oling.";
+        return;
+      }
+      if (!taskId) {
+        statusEl.textContent = "Topshiriq ID aniqlanmadi.";
         return;
       }
       statusEl.textContent = "Yuborilmoqda...";
