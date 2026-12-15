@@ -1,0 +1,54 @@
+{% extends "auth/base.html" %}
+
+{% block title %}Topshiriqlar ro‘yxati{% endblock %}
+
+{% block extra_head %}
+<style>
+  .card { max-width: 720px; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .btn-inline { display: inline-block; width: auto; padding: 8px 14px; font-size: 13px; text-decoration: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 600; }
+  .task-item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .task-title { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+  .meta { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+  .progress-wrap { background: #1e293b; border-radius: 999px; height: 8px; overflow: hidden; margin-bottom: 10px; }
+  .progress-bar { height: 100%; background: #38bdf8; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+  .actions a { color: #38bdf8; text-decoration: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+  <div class="top-bar">
+    <div>
+      <h1>Topshiriqlar</h1>
+      <p class="subtitle" style="margin:0;">Dala (real-time rasm) va ofis (100% + OTP) bosqichlari</p>
+    </div>
+    {% if can_create_task %}
+      <a href="{% url 'tasks:create' %}" class="btn-inline">+ Yangi topshiriq</a>
+    {% endif %}
+  </div>
+
+  {% for t in tasks %}
+    <div class="task-item">
+      <div class="task-title">{{ t.title }}</div>
+      <div class="meta">
+        Holat: <b>{{ t.get_status_display }}</b> |
+        Foiz: <b>{{ t.progress }}%</b> |
+        O‘rinbosar: <b>{{ t.assigned_to }}</b>
+        {% if t.location_area %} | Hudud: {{ t.location_area }}{% endif %}
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" style="width: {{ t.progress }}%;"></div>
+      </div>
+      <div class="actions">
+        <a href="{% url 'tasks:detail' t.pk %}">Batafsil ko‘rish</a>
+        <a href="{% url 'tasks:webapp_camera' %}?task={{ t.pk }}">📸 Real-time rasm (WebApp)</a>
+        {% if t.progress < 100 %}
+          <a href="{% url 'tasks:submit_office' t.pk %}">📄 Ofisdan 100% topshirish</a>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <p class="subtitle">Hozircha topshiriqlar mavjud emas.</p>
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "auth/base.html" %}
+
+{% block title %}Yangi topshiriq yaratish{% endblock %}
+
+{% block content %}
+  <h1>Yangi topshiriq</h1>
+  <p class="subtitle">Hokim topshirig‘i tanlangan o‘rinbosar va uning TG guruhiga yuboriladi.</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          {{ field.errors }}
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit">Yaratish va TG guruhga yuborish</button>
+  </form>
+
+  <div class="footer-link">
+    <a href="{% url 'tasks:list' %}">Topshiriqlar ro‘yxatiga qaytish</a>
+  </div>
+{% endblock %}

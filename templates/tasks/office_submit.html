@@ -1,0 +1,81 @@
+{% extends "auth/base.html" %}
+
+{% block title %}Ofisdan topshirish — {{ task.title }}{% endblock %}
+
+{% block content %}
+  <h1>Ofis bosqichi (100%)</h1>
+  <p class="subtitle">
+    Topshiriq: <b>{{ task.title }}</b> (joriy foiz: <b>{{ task.progress }}%</b>).
+    DOCX yoki PDF hujjat, tushuntirish va OTP kod bilan Hokimga yuboring.
+  </p>
+
+  <div id="otp-msg" class="alert alert-success" style="display:none;"></div>
+
+  <button type="button" class="btn-secondary" id="send-otp-btn" style="margin-top:0; margin-bottom:14px;">
+    📩 Telefon raqamimga OTP kod yuborish
+  </button>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          {{ field.errors }}
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit">OTP bilan tasdiqlab, Hokimga yuborish (100%)</button>
+  </form>
+
+  <div class="footer-link">
+    <a href="{% url 'tasks:detail' task.pk %}">← Topshiriq sahifasiga qaytish</a>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const btn = document.getElementById("send-otp-btn");
+    const msgEl = document.getElementById("otp-msg");
+    if (!btn) return;
+
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      btn.textContent = "Yuborilmoqda...";
+      try {
+        const res = await fetch("{% url 'tasks:request_submit_otp' task.pk %}", {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "X-Requested-With": "XMLHttpRequest",
+          },
+        });
+        const data = await res.json();
+        msgEl.style.display = "block";
+        if (res.ok && data.ok) {
+          msgEl.className = "alert alert-success";
+          msgEl.textContent = data.message || "OTP kod yuborildi.";
+        } else {
+          msgEl.className = "alert alert-error";
+          msgEl.textContent = data.error || "OTP yuborishda xatolik.";
+        }
+      } catch (e) {
+        msgEl.style.display = "block";
+        msgEl.className = "alert alert-error";
+        msgEl.textContent = "Tarmoq xatoligi yuz berdi.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📩 Telefon raqamimga OTP kod yuborish";
+      }
+    });
+  })();
+</script>
+{% endblock %}

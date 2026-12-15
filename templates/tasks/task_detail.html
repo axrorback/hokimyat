@@ -1,0 +1,80 @@
+{% extends "auth/base.html" %}
+
+{% block title %}{{ task.title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .card { max-width: 760px; }
+  .section { margin-top: 18px; padding-top: 14px; border-top: 1px solid #334155; }
+  .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+  .photo-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 12px; }
+  .photo-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; margin-bottom: 6px; }
+  .log-item { background: #0f172a; border-left: 3px solid #22c55e; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+  .links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+  .links a { color: #38bdf8; text-decoration: none; font-size: 14px; }
+</style>
+{% endblock %}
+
+{% block content %}
+  <h1>{{ task.title }}</h1>
+  <p class="subtitle">
+    Holat: <b>{{ task.get_status_display }}</b> — Bajarilish: <b>{{ task.progress }}%</b>
+  </p>
+
+  {% if task.description %}
+    <p>{{ task.description|linebreaksbr }}</p>
+  {% endif %}
+
+  <p class="subtitle" style="margin-top:8px;">
+    Hokim: <b>{{ task.created_by }}</b> |
+    O‘rinbosar: <b>{{ task.assigned_to }}</b>
+    {% if task.tg_group %} | TG guruh: <b>{{ task.tg_group.title }}</b>{% endif %}
+  </p>
+
+  <div class="links">
+    <a href="{% url 'tasks:webapp_camera' %}?task={{ task.pk }}">📸 Real-time rasm qo‘shish</a>
+    <a href="{% url 'tasks:submit_office' task.pk %}">📄 Ofis hujjati + OTP bilan yuborish</a>
+    <a href="{% url 'tasks:list' %}">← Ro‘yxatga qaytish</a>
+  </div>
+
+  <div class="section">
+    <h3>Dala rasmlari ({{ task.photos.count }} ta)</h3>
+    <div class="photo-grid">
+      {% for p in task.photos.all %}
+        <div class="photo-card">
+          {% if p.image %}
+            <img src="{{ p.image.url }}" alt="Dala rasmi" />
+          {% endif %}
+          <div><b>Kim:</b> {{ p.uploaded_by }}</div>
+          <div><b>Vaqt:</b> {{ p.captured_at|date:"Y-m-d H:i:s" }}</div>
+          <div>
+            <b>GPS:</b>
+            {% if p.latitude and p.longitude %}{{ p.latitude }}, {{ p.longitude }}{% else %}Yo‘q{% endif %}
+          </div>
+        </div>
+      {% empty %}
+        <p class="subtitle">Hali rasm yuklanmagan.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Ofis hisoboti va tekshiruvga yuborish tarixi</h3>
+    {% if task.office_document %}
+      <p>Hujjat: <a href="{{ task.office_document.url }}" style="color:#38bdf8;">{{ task.office_document.name }}</a></p>
+    {% endif %}
+    {% if task.office_summary %}
+      <p><b>Tushuntirish:</b> {{ task.office_summary|linebreaksbr }}</p>
+    {% endif %}
+
+    {% for log in task.submission_logs.all %}
+      <div class="log-item">
+        <div><b>Yubordi:</b> {{ log.submitted_by }} ({{ log.submitted_at|date:"Y-m-d H:i:s" }})</div>
+        <div><b>OTP tasdiq:</b> {% if log.otp_verified %}Tasdiqlangan (kod: {{ log.otp_code_used }}){% else %}Yo‘q{% endif %}</div>
+        <div><b>Fayl:</b> {{ log.document_name }}</div>
+      </div>
+    {% empty %}
+      <p class="subtitle">Hokimga tasdiqlangan yuborish qayd etilmagan.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

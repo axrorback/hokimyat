@@ -1,0 +1,53 @@
+{% extends "auth/base.html" %}
+
+{% block title %}Kodni tasdiqlash{% endblock %}
+
+{% block content %}
+  <h1>Tasdiqlash kodi</h1>
+  <p class="subtitle">
+    <strong>{{ request.session.otp_phone }}</strong> raqamiga yuborilgan 6 xonali kodni kiriting.
+  </p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <div class="field">
+      <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+      {{ form.code }}
+      {% if form.code.errors %}
+        {{ form.code.errors }}
+      {% endif %}
+    </div>
+
+    <button type="submit">Tasdiqlash va kirish</button>
+  </form>
+
+  <form method="post" action="{% url 'auth:resend_otp' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn-secondary">Kodni qayta yuborish</button>
+  </form>
+
+  <div class="footer-link">
+    <a href="{% url 'auth:login_phone' %}">Boshqa raqam kiritish</a>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const codeInput = document.getElementById("{{ form.code.id_for_label }}");
+    if (!codeInput) return;
+    codeInput.setAttribute("maxlength", "6");
+    codeInput.setAttribute("autocomplete", "one-time-code");
+    codeInput.addEventListener("input", function () {
+      this.value = this.value.replace(/\D/g, "").slice(0, 6);
+    });
+  })();
+</script>
+{% endblock %}

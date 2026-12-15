@@ -1,0 +1,32 @@
+{% extends "auth/base.html" %}
+
+{% block title %}Telefon raqam orqali kirish{% endblock %}
+
+{% block content %}
+  <h1>Tizimga kirish</h1>
+  <p class="subtitle">Ruxsat etilgan telefon raqamingizni kiriting — SMS orqali kod yuboriladi.</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <div class="field">
+      <label for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
+      {{ form.phone_number }}
+      {% if form.phone_number.errors %}
+        {{ form.phone_number.errors }}
+      {% endif %}
+    </div>
+
+    <button type="submit">Kod yuborish</button>
+  </form>
+
+  <div class="footer-link">
+    <a href="{% url 'auth:tg_webapp_page' %}">Telegram WebApp orqali kirish</a>
+  </div>
+{% endblock %}

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-time rasm biriktirish</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 16px; }
+    .box { max-width: 520px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 16px; }
+    video, canvas { width: 100%; border-radius: 8px; background: #000; }
+    button { width: 100%; padding: 10px; margin-top: 10px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #334155; }
+    .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .thumbs img { width: 100%; height: 80px; object-fit: cover; border-radius: 6px; }
+    .meta { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>📸 Joyida real-time rasmga olish</h2>
+    {% if task %}
+      <p><b>Topshiriq:</b> {{ task.title }} ({{ task.progress }}%)</p>
+    {% endif %}
+
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <button type="button" id="snap-btn">📷 Rasmga olish (navbatga qo‘shish)</button>
+    <button type="button" class="secondary" id="upload-btn">⬆️ Barcha rasmlarni yuborish (<span id="count">0</span>)</button>
+
+    <div class="meta" id="geo-info">Lokatsiya aniqlanmoqda...</div>
+    <div class="meta" id="status"></div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) tg.ready();
+
+    const taskId = "{{ task.pk|default:'' }}" || new URLSearchParams(window.location.search).get("task");
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const snapBtn = document.getElementById("snap-btn");
+    const uploadBtn = document.getElementById("upload-btn");
+    const countEl = document.getElementById("count");
+    const thumbsEl = document.getElementById("thumbs");
+    const geoEl = document.getElementById("geo-info");
+    const statusEl = document.getElementById("status");
+
+    let currentGeo = { latitude: null, longitude: null, accuracy: null };
+    const capturedPhotos = [];
+
+    if ("geolocation" in navigator) {
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          currentGeo = {
+            latitude: pos.coords.latitude.toFixed(6),
+            longitude: pos.coords.longitude.toFixed(6),
+            accuracy: pos.coords.accuracy,
+          };
+          geoEl.textContent = `GPS: ${currentGeo.latitude}, ${currentGeo.longitude} (±${Math.round(currentGeo.accuracy)}m)`;
+        },
+        () => {
+          geoEl.textContent = "GPS lokatsiya olinmadi (ruxsat bering).";
+        },
+        { enableHighAccuracy: true }
+      );
+    }
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        video.srcObject = stream;
+      } catch (err) {
+        statusEl.textContent = "Kamerani ochib bo‘lmadi: " + err.message;
+      }
+    }
+
+    snapBtn.addEventListener("click", () => {
+      if (!video.videoWidth) return;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0);
+
+      const capturedAt = new Date().toISOString();
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+      capturedPhotos.push({
+        image_base64: dataUrl,
+        latitude: currentGeo.latitude,
+        longitude: currentGeo.longitude,
+        accuracy: currentGeo.accuracy,
+        captured_at: capturedAt,
+        is_live_camera: true,
+      });
+
+      countEl.textContent = String(capturedPhotos.length);
+      const img = document.createElement("img");
+      img.src = dataUrl;
+      thumbsEl.appendChild(img);
+      statusEl.textContent = `Rasm #${capturedPhotos.length} vaqt (${capturedAt}) va lokatsiya bilan saqlandi.`;
+    });
+
+    uploadBtn.addEventListener("click", async () => {
+      if (!capturedPhotos.length) {
+        statusEl.textContent = "Avval kamida bitta rasm oling.";
+        return;
+      }
+      statusEl.textContent = "Yuborilmoqda...";
+      const res = await fetch("{% url 'tasks:api_upload_photos' %}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": "{{ csrf_token }}",
+        },
+        body: JSON.stringify({
+          task_id: taskId,
+          init_data: (tg && tg.initData) || "",
+          photos: capturedPhotos,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        statusEl.textContent = `✅ Yuklandi! Topshiriq foizi: ${data.progress}% (${data.uploaded_photos} ta rasm).`;
+        capturedPhotos.length = 0;
+        countEl.textContent = "0";
+        thumbsEl.innerHTML = "";
+      } else {
+        statusEl.textContent = "❌ " + (data.error || "Xatolik");
+      }
+    });
+
+    startCamera();
+  </script>
+</body>
+</html>
