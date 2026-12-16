@@ -3,108 +3,400 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}Tizimga kirish{% endblock %}</title>
+  <title>{% block title %}Hokimiyat Topshiriqlar Tizimi{% endblock %}</title>
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --bg-canvas: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #eef2f7;
+      --bg-input: #ffffff;
+      --border-subtle: #cbd5e1;
+      --border-strong: #c59b27;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent-gold: #b88b1e;
+      --accent-gold-soft: rgba(184, 139, 30, 0.12);
+      --accent-navy: #0f294a;
+      --accent-navy-hover: #173b69;
+      --accent-link: #1d4ed8;
+      --success-bg: #ecfdf5;
+      --success-border: #10b981;
+      --success-text: #065f46;
+      --error-bg: #fef2f2;
+      --error-border: #ef4444;
+      --error-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #e2e8f0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        linear-gradient(180deg, rgba(15, 41, 74, 0.05) 0%, rgba(244, 246, 249, 0) 260px),
+        var(--bg-canvas);
+      color: var(--text-primary);
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      line-height: 1.5;
+    }
+
+    /* Yuqori ramziy davlat/hokimiyat paneli */
+    .gov-topbar {
+      border-top: 4px solid var(--accent-gold);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      padding: 12px 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .gov-topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .gov-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--accent-navy);
+    }
+
+    .gov-emblem {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-gold);
+      background: var(--accent-gold-soft);
+      color: var(--accent-navy);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .gov-brand-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent-navy);
+    }
+
+    .gov-brand-sub {
+      font-size: 11.5px;
+      color: var(--accent-gold);
+      font-weight: 600;
+    }
+
+    .gov-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .gov-nav a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .gov-nav a:hover {
+      color: var(--accent-navy);
+      background: var(--bg-elevated);
+      border-color: var(--border-subtle);
+    }
+
+    .gov-user-badge {
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+    }
+
+    .gov-user-badge strong {
+      color: var(--accent-navy);
+      font-weight: 700;
+    }
+
+    /* Asosiy konteyner */
+    .page-main {
+      flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 26px 16px;
     }
+
     .card {
       width: 100%;
-      max-width: 400px;
-      background: #1e293b;
-      border: 1px solid #334155;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--accent-navy);
       border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      padding: 26px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
     }
-    h1 { margin: 0 0 8px; font-size: 20px; }
-    .subtitle { margin: 0 0 20px; font-size: 14px; color: #94a3b8; }
-    .field { margin-bottom: 14px; }
-    label { display: block; margin-bottom: 6px; font-size: 13px; color: #cbd5e1; }
-    input[type="text"] {
+
+    .card--wide {
+      max-width: 1040px;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      color: var(--accent-navy);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    h1 {
+      font-size: 21px;
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin-bottom: 10px;
+      color: var(--text-secondary);
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    input[type="number"],
+    input[type="datetime-local"],
+    input[type="file"],
+    select,
+    textarea {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 15px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    input[type="text"]:focus {
+
+    input:focus,
+    select:focus,
+    textarea:focus {
       outline: none;
-      border-color: #38bdf8;
+      border-color: var(--accent-navy);
+      box-shadow: 0 0 0 3px rgba(15, 41, 74, 0.12);
     }
-    button {
+
+    button,
+    .btn-primary {
       width: 100%;
       padding: 11px 14px;
-      border: none;
+      border: 1px solid var(--accent-navy);
       border-radius: 8px;
-      background: #0284c7;
-      color: #fff;
-      font-size: 15px;
+      background: var(--accent-navy);
+      color: #ffffff;
+      font-size: 14.5px;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+      transition: background 0.15s ease, transform 0.05s ease;
     }
-    button:hover { background: #0369a1; }
+
+    button:hover,
+    .btn-primary:hover {
+      background: var(--accent-navy-hover);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
     .btn-secondary {
       margin-top: 10px;
-      background: transparent;
-      border: 1px solid #475569;
-      color: #cbd5e1;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
       font-size: 13px;
+      font-weight: 600;
     }
-    .btn-secondary:hover { background: #334155; }
+
+    .btn-secondary:hover {
+      background: var(--bg-elevated);
+      border-color: var(--accent-navy);
+      color: var(--accent-navy);
+    }
+
     .alert {
-      padding: 10px 12px;
+      padding: 10px 13px;
       border-radius: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       font-size: 13px;
     }
-    .alert-error, .errorlist {
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid #ef4444;
-      color: #fca5a5;
+
+    .alert-error,
+    .errorlist {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
       list-style: none;
       padding: 8px 12px;
       margin: 6px 0 0;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
     }
+
     .alert-success {
-      background: rgba(34, 197, 94, 0.15);
-      border: 1px solid #22c55e;
-      color: #86efac;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
     }
+
+    code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: var(--accent-navy);
+      background: var(--bg-elevated);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+
     .footer-link {
-      margin-top: 16px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
       text-align: center;
       font-size: 13px;
     }
-    .footer-link a { color: #38bdf8; text-decoration: none; }
+
+    .footer-link a {
+      color: var(--accent-link);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-link a:hover {
+      text-decoration: underline;
+    }
+
+    /* Pastki rasmiy ma'lumot bloki */
+    .gov-footer {
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      padding: 12px 20px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .gov-footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
   </style>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <div class="card">
-    {% if messages %}
-      {% for message in messages %}
-        <div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    {% endif %}
+  <header class="gov-topbar">
+    <div class="gov-topbar-inner">
+      <a href="{% url 'dashboard:home' %}" class="gov-brand">
+        <span class="gov-emblem">HK</span>
+        <span>
+          <span class="gov-brand-title">Hokimiyat Nazorat Tizimi</span><br />
+          <span class="gov-brand-sub">Topshiriqlar va ijro monitoringi</span>
+        </span>
+      </a>
 
-    {% block content %}{% endblock %}
-  </div>
+      <nav class="gov-nav">
+        {% if request.user.is_authenticated %}
+          <a href="{% url 'dashboard:role_redirect' %}">Bosh panel</a>
+          <a href="{% url 'tasks:list' %}">Topshiriqlar</a>
+          <a href="{% url 'accounts:profile' %}">Profil</a>
+          <span class="gov-user-badge">
+            {{ request.user }} · <strong>{{ request.user.role }}</strong>
+          </span>
+        {% else %}
+          <a href="{% url 'auth:login_phone' %}">Kirish (OTP)</a>
+          <a href="{% url 'auth:tg_webapp_page' %}">Telegram WebApp</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="card {% block card_modifier %}{% endblock %}">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="gov-footer">
+    <div class="gov-footer-inner">
+      <span>Xizmat ichki topshiriqlar va hisobotlar nazorati uchun mo‘ljallangan.</span>
+      <span>{% block footer_meta %}Xavfsiz ulanish · OTP va Telegram autentifikatsiya{% endblock %}</span>
+    </div>
+  </footer>
+
   {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -4,9 +4,11 @@
 
 {% block content %}
   <h1>Tizimga kirish</h1>
-  <p class="subtitle">Ruxsat etilgan telefon raqamingizni kiriting — SMS orqali kod yuboriladi.</p>
+  <p class="subtitle">
+    Ruxsat etilgan telefon raqamingizni kiriting (masalan, <code>+998901234567</code>) — tasdiqlash kodi yuboriladi.
+  </p>
 
-  <form method="post" novalidate>
+  <form method="post" id="phone-login-form" novalidate>
     {% csrf_token %}
 
     {% if form.non_field_errors %}
@@ -23,10 +25,42 @@
       {% endif %}
     </div>
 
-    <button type="submit">Kod yuborish</button>
+    <button type="submit" id="send-otp-btn">Kod yuborish</button>
   </form>
 
   <div class="footer-link">
-    <a href="{% url 'auth:tg_webapp_page' %}">Telegram WebApp orqali kirish</a>
+    <a href="{% url 'auth:tg_webapp_page' %}">Telegram WebApp orqali kirish →</a>
   </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const form = document.getElementById("phone-login-form");
+    const submitBtn = document.getElementById("send-otp-btn");
+    const phoneInput = form ? form.querySelector('input[type="text"], input[type="tel"], input') : null;
+
+    if (phoneInput) {
+      if (!phoneInput.placeholder) {
+        phoneInput.placeholder = "+998 90 123 45 67";
+      }
+      phoneInput.setAttribute("inputmode", "tel");
+      phoneInput.setAttribute("autocomplete", "tel");
+      phoneInput.autofocus = true;
+
+      phoneInput.addEventListener("focus", function () {
+        if (!phoneInput.value.trim()) {
+          phoneInput.value = "+998";
+        }
+      });
+    }
+
+    if (form && submitBtn) {
+      form.addEventListener("submit", function () {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Yuborilmoqda...";
+      });
+    }
+  })();
+</script>
 {% endblock %}

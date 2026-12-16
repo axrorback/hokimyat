@@ -1,52 +1,146 @@
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8" />
-  <title>Telegram WebApp Kirish</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-</head>
-<body>
-  <p id="status">Telegram orqali tizimga kirilmoqda...</p>
+{% extends "auth/base.html" %}
+
+{% block title %}Telegram WebApp Kirish{% endblock %}
+
+{% block extra_head %}
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  .tg-status-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  .tg-fallback-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border-subtle);
+    text-align: center;
+  }
+
+  .tg-fallback-text {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+  <h1>Telegram WebApp Kirish</h1>
+  <p class="subtitle">
+    Telegram akkauntingiz ma’lumotlari tekshirilib, rolingizga mos bo‘limga yo‘naltirilasiz.
+  </p>
+
+  <div id="status" class="tg-status-box">
+    Telegram orqali tizimga kirilmoqda...
+  </div>
 
   <form id="tg-login-form" method="post" action="{% url 'auth:tg_webapp_auth' %}">
     {% csrf_token %}
     {{ tg_form.init_data }}
+    <button type="button" id="retry-tg-btn" class="btn-secondary" style="display:none; margin-top:0;">
+      ↻ Qayta urinish
+    </button>
   </form>
 
-  <script>
-    (function () {
-      const tg = window.Telegram && window.Telegram.WebApp;
-      const statusEl = document.getElementById("status");
-      const formEl = document.getElementById("tg-login-form");
-      const initInput = formEl.querySelector('input[name="init_data"]');
+  <div id="tg-fallback" class="tg-fallback-box" style="display:none;">
+    <p class="tg-fallback-text">Sahifa Telegram WebApp tashqarisida ochildi. Bot orqali kiring:</p>
+    <a id="open-tg-bot" href="#" class="btn-primary">
+      ✈️ Telegram botni ochish
+    </a>
+  </div>
 
+  <div class="footer-link">
+    <a href="{% url 'auth:login_phone' %}">← Telefon raqam (OTP) orqali kirish</a>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const statusEl = document.getElementById("status");
+    const formEl = document.getElementById("tg-login-form");
+    const initInput = formEl ? formEl.querySelector('input[name="init_data"]') : null;
+    const retryBtn = document.getElementById("retry-tg-btn");
+    const fallbackEl = document.getElementById("tg-fallback");
+    const botLinkEl = document.getElementById("open-tg-bot");
+    const botUsername = "{{ TELEGRAM_BOT_USERNAME|default:'' }}".replace(/^@/, "");
+
+    if (botUsername && botLinkEl) {
+      botLinkEl.href = `https://t.me/${botUsername}`;
+    } else if (botLinkEl) {
+      botLinkEl.style.display = "none";
+    }
+
+    function setState(text, type) {
+      statusEl.textContent = text;
+      statusEl.className = "tg-status-box";
+      if (type === "error") {
+        statusEl.style.background = "var(--error-bg)";
+        statusEl.style.borderColor = "var(--error-border)";
+        statusEl.style.color = "var(--error-text)";
+      } else if (type === "success") {
+        statusEl.style.background = "var(--success-bg)";
+        statusEl.style.borderColor = "var(--success-border)";
+        statusEl.style.color = "var(--success-text)";
+      } else {
+        statusEl.style.background = "var(--bg-canvas)";
+        statusEl.style.borderColor = "var(--border-subtle)";
+        statusEl.style.color = "var(--text-secondary)";
+      }
+    }
+
+    async function runTgLogin() {
       if (!tg || !tg.initData) {
-        statusEl.textContent = "Iltimos, sahifani Telegram WebApp ichida oching.";
+        setState("Iltimos, sahifani Telegram WebApp ichida oching.", "error");
+        if (fallbackEl && botUsername) fallbackEl.style.display = "block";
+        if (retryBtn) retryBtn.style.display = "block";
         return;
       }
 
-      tg.ready();
-      initInput.value = tg.initData;
+      if (fallbackEl) fallbackEl.style.display = "none";
+      if (retryBtn) retryBtn.style.display = "none";
+      setState("Telegram orqali tizimga kirilmoqda...", "info");
 
-      const formData = new FormData(formEl);
-      fetch(formEl.action, {
-        method: "POST",
-        headers: { "X-Requested-With": "XMLHttpRequest" },
-        body: formData,
-        credentials: "same-origin"
-      })
-        .then(async (res) => {
-          const data = await res.json();
-          if (res.ok && data.ok && data.redirect_url) {
-            window.location.href = data.redirect_url;
-          } else {
-            statusEl.textContent = data.error || "Kirishda xatolik yuz berdi.";
-          }
-        })
-        .catch(() => {
-          statusEl.textContent = "Tarmoq xatoligi yuz berdi.";
+      tg.ready();
+      tg.expand();
+      if (initInput) {
+        initInput.value = tg.initData;
+      }
+
+      try {
+        const res = await fetch(formEl.action, {
+          method: "POST",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+          body: new FormData(formEl),
+          credentials: "same-origin",
         });
-    })();
-  </script>
-</body>
-</html>
+        const data = await res.json();
+        if (res.ok && data.ok && data.redirect_url) {
+          setState("Muvaffaqiyatli kirdingiz! Yo‘naltirilmoqda...", "success");
+          window.location.href = data.redirect_url;
+        } else {
+          setState(data.error || "Kirishda xatolik yuz berdi.", "error");
+          if (retryBtn) retryBtn.style.display = "block";
+        }
+      } catch (e) {
+        setState("Tarmoq xatoligi yuz berdi.", "error");
+        if (retryBtn) retryBtn.style.display = "block";
+      }
+    }
+
+    if (retryBtn) {
+      retryBtn.addEventListener("click", runTgLogin);
+    }
+
+    runTgLogin();
+  })();
+</script>
+{% endblock %}

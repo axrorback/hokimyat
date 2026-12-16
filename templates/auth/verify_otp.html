@@ -2,13 +2,37 @@
 
 {% block title %}Kodni tasdiqlash{% endblock %}
 
+{% block extra_head %}
+<style>
+  .otp-phone-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--accent-navy);
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .otp-code-input {
+    text-align: center;
+    font-size: 20px !important;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
   <h1>Tasdiqlash kodi</h1>
   <p class="subtitle">
-    <strong>{{ request.session.otp_phone }}</strong> raqamiga yuborilgan 6 xonali kodni kiriting.
+    <span class="otp-phone-badge">{{ request.session.otp_phone }}</span>
+    raqamiga yuborilgan 6 xonali kodni kiriting.
   </p>
 
-  <form method="post" novalidate>
+  <form method="post" id="verify-otp-form" novalidate>
     {% csrf_token %}
 
     {% if form.non_field_errors %}
@@ -25,16 +49,16 @@
       {% endif %}
     </div>
 
-    <button type="submit">Tasdiqlash va kirish</button>
+    <button type="submit" id="verify-submit-btn">Tasdiqlash va kirish</button>
   </form>
 
-  <form method="post" action="{% url 'auth:resend_otp' %}">
+  <form method="post" action="{% url 'auth:resend_otp' %}" id="resend-otp-form">
     {% csrf_token %}
-    <button type="submit" class="btn-secondary">Kodni qayta yuborish</button>
+    <button type="submit" class="btn-secondary" id="resend-submit-btn">Kodni qayta yuborish</button>
   </form>
 
   <div class="footer-link">
-    <a href="{% url 'auth:login_phone' %}">Boshqa raqam kiritish</a>
+    <a href="{% url 'auth:login_phone' %}">← Boshqa raqam kiritish</a>
   </div>
 {% endblock %}
 
@@ -42,12 +66,37 @@
 <script>
   (function () {
     const codeInput = document.getElementById("{{ form.code.id_for_label }}");
-    if (!codeInput) return;
-    codeInput.setAttribute("maxlength", "6");
-    codeInput.setAttribute("autocomplete", "one-time-code");
-    codeInput.addEventListener("input", function () {
-      this.value = this.value.replace(/\D/g, "").slice(0, 6);
-    });
+    const verifyForm = document.getElementById("verify-otp-form");
+    const verifyBtn = document.getElementById("verify-submit-btn");
+    const resendForm = document.getElementById("resend-otp-form");
+    const resendBtn = document.getElementById("resend-submit-btn");
+
+    if (codeInput) {
+      codeInput.classList.add("otp-code-input");
+      codeInput.setAttribute("maxlength", "6");
+      codeInput.setAttribute("inputmode", "numeric");
+      codeInput.setAttribute("autocomplete", "one-time-code");
+      codeInput.setAttribute("placeholder", "000000");
+      codeInput.autofocus = true;
+
+      codeInput.addEventListener("input", function () {
+        this.value = this.value.replace(/\D/g, "").slice(0, 6);
+      });
+    }
+
+    if (verifyForm && verifyBtn) {
+      verifyForm.addEventListener("submit", function () {
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "Tekshirilmoqda...";
+      });
+    }
+
+    if (resendForm && resendBtn) {
+      resendForm.addEventListener("submit", function () {
+        resendBtn.disabled = true;
+        resendBtn.textContent = "Qayta yuborilmoqda...";
+      });
+    }
   })();
 </script>
 {% endblock %}

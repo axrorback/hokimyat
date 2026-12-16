@@ -2,27 +2,110 @@
 
 {% block title %}Profil{% endblock %}
 
+{% block extra_head %}
+<style>
+  .profile-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    font-size: 13.5px;
+  }
+
+  .profile-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .profile-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .profile-row:first-child {
+    padding-top: 0;
+  }
+
+  .profile-label {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .profile-value {
+    color: var(--text-primary);
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .status-linked {
+    color: #065f46;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .status-unlinked {
+    color: #991b1b;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
   <h1>Profil</h1>
   <p class="subtitle">Foydalanuvchi ma’lumotlari va Telegram integratsiyasi</p>
 
-  <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px; margin-bottom:16px; font-size:14px;">
-    <div style="margin-bottom:8px;"><b>F.I.SH:</b> {{ profile_user.first_name }} {{ profile_user.last_name }}</div>
-    <div style="margin-bottom:8px;"><b>Login (username):</b> {{ profile_user.username }}</div>
-    <div style="margin-bottom:8px;"><b>Telefon raqam:</b> {{ profile_user.phone_number|default:"Kiritilmagan" }}</div>
-    <div style="margin-bottom:8px;"><b>Rol:</b> <code>{{ profile_user.role }}</code></div>
-    <div>
-      <b>Telegram holati:</b>
-      {% if is_telegram_linked %}
-        <span style="color:#86efac;">Ulangan (ID: <code>{{ profile_user.telegram_id }}</code>)</span>
-      {% else %}
-        <span style="color:#fca5a5;">Ulanmagan</span>
-      {% endif %}
+  <div class="profile-box">
+    <div class="profile-row">
+      <span class="profile-label">F.I.SH</span>
+      <span class="profile-value">
+        {{ profile_user.first_name }} {{ profile_user.last_name }}
+        {% if not profile_user.first_name and not profile_user.last_name %}—{% endif %}
+      </span>
+    </div>
+
+    <div class="profile-row">
+      <span class="profile-label">Login (username)</span>
+      <span class="profile-value"><code>{{ profile_user.username }}</code></span>
+    </div>
+
+    <div class="profile-row">
+      <span class="profile-label">Telefon raqam</span>
+      <span class="profile-value">{{ profile_user.phone_number|default:"Kiritilmagan" }}</span>
+    </div>
+
+    <div class="profile-row">
+      <span class="profile-label">Rol</span>
+      <span class="profile-value"><code>{{ profile_user.role }}</code></span>
+    </div>
+
+    <div class="profile-row">
+      <span class="profile-label">Telegram holati</span>
+      <span class="profile-value">
+        {% if is_telegram_linked %}
+          <span class="status-linked">Ulangan · ID: {{ profile_user.telegram_id }}</span>
+        {% else %}
+          <span class="status-unlinked">Ulanmagan</span>
+        {% endif %}
+      </span>
     </div>
   </div>
 
   {% if not is_telegram_linked %}
-    <a href="{% url 'auth:link_telegram' %}" style="display:block; text-align:center; padding:11px 14px; border-radius:8px; background:#0284c7; color:#fff; text-decoration:none; font-weight:600;">
+    <a href="{% url 'auth:link_telegram' %}" class="btn-primary">
       🔗 Telegramni ulash
     </a>
   {% else %}

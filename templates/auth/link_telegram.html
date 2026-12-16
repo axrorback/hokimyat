@@ -2,11 +2,42 @@
 
 {% block title %}Telegramni ulash{% endblock %}
 
+{% block extra_head %}
+<style>
+  .tg-info-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .tg-fallback-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border-subtle);
+    text-align: center;
+  }
+
+  .tg-fallback-text {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
   <h1>Telegramni ulash</h1>
   <p class="subtitle">
-    Telegram akkauntingizni tizimga ulash uchun ushbu sahifani Telegram WebApp ichida oching.
+    Telegram akkauntingizni profilga bog‘lash uchun sahifani Telegram Mini App / WebApp ichida oching.
   </p>
+
+  <div class="tg-info-box">
+    Agar sahifa oddiy brauzerda ochilgan bo‘lsa, avval Telegram bot orqali Mini App / WebApp ga o‘ting.
+  </div>
 
   <div id="tg-status" class="alert alert-success" style="display:none;"></div>
 
@@ -15,6 +46,13 @@
     {{ tg_form.init_data }}
     <button type="button" id="manual-link-btn">🔗 Hoziroq ulash (Telegram WebApp)</button>
   </form>
+
+  <div id="tg-fallback" class="tg-fallback-box" style="display:none;">
+    <p class="tg-fallback-text">Brauzerda <code>initData</code> aniqlanmadi. Telegram orqali davom eting:</p>
+    <a id="open-tg-link" href="#" class="btn-secondary" style="display:block; padding:10px 14px; border-radius:8px; text-decoration:none; margin-top:0;">
+      ✈️ Telegramda ochish
+    </a>
+  </div>
 
   <div class="footer-link">
     <a href="{% url 'auth:profile' %}">← Profilga qaytish</a>
@@ -31,9 +69,18 @@
     }
 
     const form = document.getElementById("link-tg-form");
-    const initInput = form.querySelector('input[name="init_data"]');
+    const initInput = form ? form.querySelector('input[name="init_data"]') : null;
     const statusEl = document.getElementById("tg-status");
     const btn = document.getElementById("manual-link-btn");
+    const fallbackEl = document.getElementById("tg-fallback");
+    const openLinkEl = document.getElementById("open-tg-link");
+    const botUsername = "{{ TELEGRAM_BOT_USERNAME|default:'' }}".replace(/^@/, "");
+
+    if (botUsername && openLinkEl) {
+      openLinkEl.href = `https://t.me/${botUsername}`;
+    } else if (openLinkEl) {
+      openLinkEl.style.display = "none";
+    }
 
     function showMsg(text, isError) {
       statusEl.style.display = "block";
@@ -45,9 +92,12 @@
       const initData = (tg && tg.initData) || "";
       if (!initData) {
         showMsg("Telegram initData topilmadi. Sahifani Telegram ichidagi Mini App / WebApp orqali oching.", true);
+        if (fallbackEl) fallbackEl.style.display = "block";
         return;
       }
-      initInput.value = initData;
+
+      if (fallbackEl) fallbackEl.style.display = "none";
+      if (initInput) initInput.value = initData;
       btn.disabled = true;
       btn.textContent = "Ulanmoqda...";
 
@@ -76,9 +126,13 @@
       }
     }
 
-    btn.addEventListener("click", sendInitData);
+    if (btn) {
+      btn.addEventListener("click", sendInitData);
+    }
     if (tg && tg.initData) {
       sendInitData();
+    } else if (fallbackEl && botUsername) {
+      fallbackEl.style.display = "block";
     }
   })();
 </script>
