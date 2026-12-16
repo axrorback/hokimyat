@@ -2,11 +2,56 @@
 
 {% block title %}Yangi topshiriq yaratish{% endblock %}
 
+{% block extra_head %}
+<style>
+  .create-guide-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--accent-gold);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .create-guide-box ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--text-muted);
+  }
+
+  .create-guide-box li {
+    margin-bottom: 4px;
+  }
+
+  .create-guide-box li:last-child {
+    margin-bottom: 0;
+  }
+
+  .field-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
   <h1>Yangi topshiriq</h1>
-  <p class="subtitle">Hokim topshirig‘i tanlangan o‘rinbosar va uning TG guruhiga yuboriladi.</p>
+  <p class="subtitle">
+    Hokim topshirig‘i tanlangan o‘rinbosar va biriktirilgan Telegram guruhga yuboriladi.
+  </p>
 
-  <form method="post" novalidate>
+  <div class="create-guide-box">
+    <strong>Yuborish tartibi:</strong>
+    <ul>
+      <li>Topshiriq mazmuni, hududi va mas’ul o‘rinbosarni aniq belgilang.</li>
+      <li>Saqlangach, tizim topshiriqni Telegram guruhga Mini App havolasi bilan yuboradi.</li>
+    </ul>
+  </div>
+
+  <form method="post" id="create-task-form" novalidate>
     {% csrf_token %}
 
     {% if form.non_field_errors %}
@@ -17,16 +62,37 @@
       <div class="field">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}
+        {% if field.help_text %}
+          <div class="field-hint">{{ field.help_text }}</div>
+        {% endif %}
         {% if field.errors %}
           {{ field.errors }}
         {% endif %}
       </div>
     {% endfor %}
 
-    <button type="submit">Yaratish va TG guruhga yuborish</button>
+    <button type="submit" id="create-task-btn">Yaratish va TG guruhga yuborish</button>
   </form>
 
   <div class="footer-link">
-    <a href="{% url 'tasks:list' %}">Topshiriqlar ro‘yxatiga qaytish</a>
+    <a href="{% url 'tasks:list' %}">← Topshiriqlar ro‘yxatiga qaytish</a>
+    &nbsp;·&nbsp;
+    <a href="{% url 'dashboard:hokim' %}">Hokim dashboard</a>
   </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const form = document.getElementById("create-task-form");
+    const submitBtn = document.getElementById("create-task-btn");
+
+    if (form && submitBtn) {
+      form.addEventListener("submit", function () {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Yaratilmoqda va TG guruhga yuborilmoqda...";
+      });
+    }
+  })();
+</script>
 {% endblock %}

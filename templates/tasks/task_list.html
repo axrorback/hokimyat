@@ -2,46 +2,230 @@
 
 {% block title %}Topshiriqlar ro‘yxati{% endblock %}
 
+{% block card_modifier %}card--wide{% endblock %}
+
 {% block extra_head %}
 <style>
-  .card { max-width: 720px; }
-  .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-  .btn-inline { display: inline-block; width: auto; padding: 8px 14px; font-size: 13px; text-decoration: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 600; }
-  .task-item { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
-  .task-title { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
-  .meta { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
-  .progress-wrap { background: #1e293b; border-radius: 999px; height: 8px; overflow: hidden; margin-bottom: 10px; }
-  .progress-bar { height: 100%; background: #38bdf8; }
-  .actions { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; }
-  .actions a { color: #38bdf8; text-decoration: none; }
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .list-header .subtitle {
+    margin: 4px 0 0;
+  }
+
+  .list-header-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-sm-primary {
+    width: auto;
+    padding: 9px 15px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  .btn-sm-secondary {
+    width: auto;
+    margin-top: 0;
+    padding: 9px 14px;
+    font-size: 13px;
+    border-radius: 8px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .task-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--accent-navy);
+    border-radius: 10px;
+    padding: 15px 16px;
+    margin-bottom: 12px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .task-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  }
+
+  .task-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .task-card-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  .task-card-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .list-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    color: var(--accent-navy);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .list-badge--gold {
+    background: var(--accent-gold-soft);
+    color: #7c5806;
+    border-color: rgba(184, 139, 30, 0.35);
+  }
+
+  .task-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .task-card-meta span strong {
+    color: var(--text-secondary);
+  }
+
+  .list-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .list-progress-track {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-elevated);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .list-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-navy), #2563eb);
+    border-radius: 999px;
+  }
+
+  .list-progress-pct {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent-navy);
+    min-width: 40px;
+    text-align: right;
+  }
+
+  .task-card-actions {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 13px;
+  }
+
+  .task-card-actions a {
+    color: var(--accent-link);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .task-card-actions a:hover {
+    text-decoration: underline;
+  }
+
+  .empty-state {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    .card--wide {
+      padding: 16px;
+    }
+    .list-header-actions {
+      width: 100%;
+    }
+    .list-header-actions a {
+      flex: 1;
+      justify-content: center;
+    }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-  <div class="top-bar">
+  <div class="list-header">
     <div>
       <h1>Topshiriqlar</h1>
-      <p class="subtitle" style="margin:0;">Dala (real-time rasm) va ofis (100% + OTP) bosqichlari</p>
+      <p class="subtitle">Dala (real-time rasm) va ofis (100% + OTP) bosqichlari</p>
     </div>
-    {% if can_create_task %}
-      <a href="{% url 'tasks:create' %}" class="btn-inline">+ Yangi topshiriq</a>
-    {% endif %}
+    <div class="list-header-actions">
+      <a href="{% url 'dashboard:role_redirect' %}" class="btn-secondary btn-sm-secondary">← Bosh panel</a>
+      {% if can_create_task %}
+        <a href="{% url 'tasks:create' %}" class="btn-primary btn-sm-primary">+ Yangi topshiriq</a>
+      {% endif %}
+    </div>
   </div>
 
   {% for t in tasks %}
-    <div class="task-item">
-      <div class="task-title">{{ t.title }}</div>
-      <div class="meta">
-        Holat: <b>{{ t.get_status_display }}</b> |
-        Foiz: <b>{{ t.progress }}%</b> |
-        O‘rinbosar: <b>{{ t.assigned_to }}</b>
-        {% if t.location_area %} | Hudud: {{ t.location_area }}{% endif %}
+    <div class="task-card">
+      <div class="task-card-top">
+        <h2 class="task-card-title">#{{ t.pk }} — {{ t.title }}</h2>
+        <div class="task-card-badges">
+          <span class="list-badge">{{ t.get_status_display }}</span>
+          <span class="list-badge list-badge--gold">{{ t.progress }}%</span>
+        </div>
       </div>
-      <div class="progress-wrap">
-        <div class="progress-bar" style="width: {{ t.progress }}%;"></div>
+
+      <div class="task-card-meta">
+        <span>O‘rinbosar: <strong>{{ t.assigned_to }}</strong></span>
+        {% if t.location_area %}
+          <span>Hudud: <strong>{{ t.location_area }}</strong></span>
+        {% endif %}
+        {% if t.tg_group %}
+          <span>Guruh: <strong>{{ t.tg_group.title }}</strong></span>
+        {% endif %}
       </div>
-      <div class="actions">
-        <a href="{% url 'tasks:detail' t.pk %}">Batafsil ko‘rish</a>
+
+      <div class="list-progress-row">
+        <div class="list-progress-track">
+          <div class="list-progress-fill" style="width: {{ t.progress }}%;"></div>
+        </div>
+        <div class="list-progress-pct">{{ t.progress }}%</div>
+      </div>
+
+      <div class="task-card-actions">
+        <a href="{% url 'tasks:detail' t.pk %}">Batafsil ko‘rish →</a>
         <a href="{% url 'tasks:webapp_camera' %}?task={{ t.pk }}">📸 Real-time rasm (WebApp)</a>
         {% if t.progress < 100 %}
           <a href="{% url 'tasks:submit_office' t.pk %}">📄 Ofisdan 100% topshirish</a>
@@ -49,6 +233,8 @@
       </div>
     </div>
   {% empty %}
-    <p class="subtitle">Hozircha topshiriqlar mavjud emas.</p>
+    <div class="empty-state">
+      <p class="subtitle" style="margin:0;">Hozircha topshiriqlar mavjud emas.</p>
+    </div>
   {% endfor %}
 {% endblock %}

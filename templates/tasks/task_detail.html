@@ -2,39 +2,294 @@
 
 {% block title %}{{ task.title }}{% endblock %}
 
+{% block card_modifier %}card--wide{% endblock %}
+
 {% block extra_head %}
 <style>
-  .card { max-width: 760px; }
-  .section { margin-top: 18px; padding-top: 14px; border-top: 1px solid #334155; }
-  .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
-  .photo-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 12px; }
-  .photo-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; margin-bottom: 6px; }
-  .log-item { background: #0f172a; border-left: 3px solid #22c55e; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
-  .links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
-  .links a { color: #38bdf8; text-decoration: none; font-size: 14px; }
+  .detail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .detail-head .subtitle {
+    margin: 4px 0 0;
+  }
+
+  .detail-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .detail-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    color: var(--accent-navy);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .detail-badge--gold {
+    background: var(--accent-gold-soft);
+    color: #7c5806;
+    border-color: rgba(184, 139, 30, 0.35);
+  }
+
+  .meta-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+
+  .meta-item span {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .meta-item strong {
+    color: var(--text-primary);
+  }
+
+  .detail-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .detail-progress-track {
+    flex: 1;
+    height: 9px;
+    background: var(--bg-elevated);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .detail-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-navy), #2563eb);
+    border-radius: 999px;
+  }
+
+  .detail-progress-pct {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-navy);
+    min-width: 42px;
+    text-align: right;
+  }
+
+  .detail-desc {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 13px 15px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+  }
+
+  .detail-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .detail-actions a {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .action-primary {
+    background: var(--accent-navy);
+    color: #ffffff;
+    border: 1px solid var(--accent-navy);
+  }
+
+  .action-primary:hover {
+    background: var(--accent-navy-hover);
+  }
+
+  .action-outline {
+    background: var(--bg-canvas);
+    color: var(--accent-navy);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .action-outline:hover {
+    background: var(--bg-elevated);
+    border-color: var(--accent-navy);
+  }
+
+  .section {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .photo-card {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 9px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .photo-card img {
+    width: 100%;
+    height: 130px;
+    object-fit: cover;
+    border-radius: 7px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .photo-meta-line {
+    margin-top: 3px;
+    color: var(--text-muted);
+  }
+
+  .photo-meta-line b {
+    color: var(--text-secondary);
+  }
+
+  .office-doc-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+  }
+
+  .office-doc-box a {
+    color: var(--accent-link);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .office-doc-box a:hover {
+    text-decoration: underline;
+  }
+
+  .log-item {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid #15803d;
+    padding: 11px 14px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .log-item div {
+    margin-bottom: 3px;
+  }
+
+  .log-item div:last-child {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 600px) {
+    .card--wide {
+      padding: 16px;
+    }
+    .detail-actions a {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-  <h1>{{ task.title }}</h1>
-  <p class="subtitle">
-    Holat: <b>{{ task.get_status_display }}</b> — Bajarilish: <b>{{ task.progress }}%</b>
-  </p>
+  <div class="detail-head">
+    <div>
+      <h1>#{{ task.pk }} — {{ task.title }}</h1>
+      <p class="subtitle">Topshiriq ijrosi, dala foto-hisoboti va ofis tasdiq logi</p>
+    </div>
+    <div class="detail-badges">
+      <span class="detail-badge">{{ task.get_status_display }}</span>
+      <span class="detail-badge detail-badge--gold">{{ task.get_priority_display }}</span>
+    </div>
+  </div>
+
+  <div class="meta-strip">
+    <div class="meta-item">
+      <span>Hokim</span>
+      <strong>{{ task.created_by }}</strong>
+    </div>
+    <div class="meta-item">
+      <span>O‘rinbosar</span>
+      <strong>{{ task.assigned_to }}</strong>
+    </div>
+    <div class="meta-item">
+      <span>Telegram guruh</span>
+      <strong>{% if task.tg_group %}{{ task.tg_group.title }}{% else %}Biriktirilmagan{% endif %}</strong>
+    </div>
+    {% if task.location_area %}
+      <div class="meta-item">
+        <span>Hudud</span>
+        <strong>{{ task.location_area }}</strong>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="detail-progress">
+    <div class="detail-progress-track">
+      <div class="detail-progress-fill" style="width: {{ task.progress }}%;"></div>
+    </div>
+    <div class="detail-progress-pct">{{ task.progress }}%</div>
+  </div>
 
   {% if task.description %}
-    <p>{{ task.description|linebreaksbr }}</p>
+    <div class="detail-desc">
+      {{ task.description|linebreaksbr }}
+    </div>
   {% endif %}
 
-  <p class="subtitle" style="margin-top:8px;">
-    Hokim: <b>{{ task.created_by }}</b> |
-    O‘rinbosar: <b>{{ task.assigned_to }}</b>
-    {% if task.tg_group %} | TG guruh: <b>{{ task.tg_group.title }}</b>{% endif %}
-  </p>
-
-  <div class="links">
-    <a href="{% url 'tasks:webapp_camera' %}?task={{ task.pk }}">📸 Real-time rasm qo‘shish</a>
-    <a href="{% url 'tasks:submit_office' task.pk %}">📄 Ofis hujjati + OTP bilan yuborish</a>
-    <a href="{% url 'tasks:list' %}">← Ro‘yxatga qaytish</a>
+  <div class="detail-actions">
+    <a href="{% url 'tasks:webapp_camera' %}?task={{ task.pk }}" class="action-primary">
+      📸 Real-time rasm qo‘shish
+    </a>
+    <a href="{% url 'tasks:submit_office' task.pk %}" class="action-outline">
+      📄 Ofis hujjati + OTP bilan yuborish
+    </a>
+    <a href="{% url 'tasks:list' %}" class="action-outline">
+      ← Ro‘yxatga qaytish
+    </a>
   </div>
 
   <div class="section">
@@ -45,36 +300,50 @@
           {% if p.image %}
             <img src="{{ p.image.url }}" alt="Dala rasmi" />
           {% endif %}
-          <div><b>Kim:</b> {{ p.uploaded_by }}</div>
-          <div><b>Vaqt:</b> {{ p.captured_at|date:"Y-m-d H:i:s" }}</div>
-          <div>
+          <div class="photo-meta-line"><b>Kim:</b> {{ p.uploaded_by }}</div>
+          <div class="photo-meta-line"><b>Vaqt:</b> {{ p.captured_at|date:"Y-m-d H:i:s" }}</div>
+          <div class="photo-meta-line">
             <b>GPS:</b>
             {% if p.latitude and p.longitude %}{{ p.latitude }}, {{ p.longitude }}{% else %}Yo‘q{% endif %}
           </div>
         </div>
       {% empty %}
-        <p class="subtitle">Hali rasm yuklanmagan.</p>
+        <p class="subtitle" style="margin:0;">Hali rasm yuklanmagan.</p>
       {% endfor %}
     </div>
   </div>
 
   <div class="section">
     <h3>Ofis hisoboti va tekshiruvga yuborish tarixi</h3>
-    {% if task.office_document %}
-      <p>Hujjat: <a href="{{ task.office_document.url }}" style="color:#38bdf8;">{{ task.office_document.name }}</a></p>
-    {% endif %}
-    {% if task.office_summary %}
-      <p><b>Tushuntirish:</b> {{ task.office_summary|linebreaksbr }}</p>
+
+    {% if task.office_document or task.office_summary %}
+      <div class="office-doc-box">
+        {% if task.office_document %}
+          <div style="margin-bottom:6px;">
+            <b>Hujjat:</b> <a href="{{ task.office_document.url }}">{{ task.office_document.name }}</a>
+          </div>
+        {% endif %}
+        {% if task.office_summary %}
+          <div><b>Tushuntirish:</b> {{ task.office_summary|linebreaksbr }}</div>
+        {% endif %}
+      </div>
     {% endif %}
 
     {% for log in task.submission_logs.all %}
       <div class="log-item">
         <div><b>Yubordi:</b> {{ log.submitted_by }} ({{ log.submitted_at|date:"Y-m-d H:i:s" }})</div>
-        <div><b>OTP tasdiq:</b> {% if log.otp_verified %}Tasdiqlangan (kod: {{ log.otp_code_used }}){% else %}Yo‘q{% endif %}</div>
-        <div><b>Fayl:</b> {{ log.document_name }}</div>
+        <div>
+          <b>OTP tasdiq:</b>
+          {% if log.otp_verified %}
+            Tasdiqlangan (kod: <code>{{ log.otp_code_used }}</code>)
+          {% else %}
+            Yo‘q
+          {% endif %}
+        </div>
+        <div><b>Fayl:</b> <code>{{ log.document_name }}</code></div>
       </div>
     {% empty %}
-      <p class="subtitle">Hokimga tasdiqlangan yuborish qayd etilmagan.</p>
+      <p class="subtitle" style="margin:0;">Hokimga tasdiqlangan yuborish qayd etilmagan.</p>
     {% endfor %}
   </div>
 {% endblock %}

@@ -2,20 +2,76 @@
 
 {% block title %}Ofisdan topshirish — {{ task.title }}{% endblock %}
 
+{% block extra_head %}
+<style>
+  .task-summary-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--accent-gold);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .task-summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+
+  .task-summary-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .otp-helper-bar {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+  }
+
+  .otp-helper-text {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin: 0 0 10px;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
   <h1>Ofis bosqichi (100%)</h1>
   <p class="subtitle">
-    Topshiriq: <b>{{ task.title }}</b> (joriy foiz: <b>{{ task.progress }}%</b>).
-    DOCX yoki PDF hujjat, tushuntirish va OTP kod bilan Hokimga yuboring.
+    DOCX yoki PDF hujjat, tushuntirish va SMS tasdiq kodi bilan hisobotni Hokimga yuboring.
   </p>
+
+  <div class="task-summary-box">
+    <div class="task-summary-row">
+      <span>Topshiriq:</span>
+      <strong>#{{ task.pk }} — {{ task.title }}</strong>
+    </div>
+    <div class="task-summary-row">
+      <span>Joriy ijro ko‘rsatkichi:</span>
+      <code>{{ task.progress }}%</code>
+    </div>
+  </div>
 
   <div id="otp-msg" class="alert alert-success" style="display:none;"></div>
 
-  <button type="button" class="btn-secondary" id="send-otp-btn" style="margin-top:0; margin-bottom:14px;">
-    📩 Telefon raqamimga OTP kod yuborish
-  </button>
+  <div class="otp-helper-bar">
+    <p class="otp-helper-text">
+      Avval telefon raqamingizga 6 xonali tasdiqlash kodini yuboring, so‘ng hujjat va kod bilan formani tasdiqlang.
+    </p>
+    <button type="button" class="btn-secondary" id="send-otp-btn" style="margin-top:0;">
+      📩 Telefon raqamimga OTP kod yuborish
+    </button>
+  </div>
 
-  <form method="post" enctype="multipart/form-data" novalidate>
+  <form method="post" id="office-submit-form" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
 
     {% if form.non_field_errors %}
@@ -32,7 +88,9 @@
       </div>
     {% endfor %}
 
-    <button type="submit">OTP bilan tasdiqlab, Hokimga yuborish (100%)</button>
+    <button type="submit" id="office-submit-btn">
+      OTP bilan tasdiqlab, Hokimga yuborish (100%)
+    </button>
   </form>
 
   <div class="footer-link">
@@ -43,39 +101,50 @@
 {% block extra_js %}
 <script>
   (function () {
-    const btn = document.getElementById("send-otp-btn");
+    const sendBtn = document.getElementById("send-otp-btn");
     const msgEl = document.getElementById("otp-msg");
-    if (!btn) return;
+    const submitForm = document.getElementById("office-submit-form");
+    const submitBtn = document.getElementById("office-submit-btn");
 
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      btn.textContent = "Yuborilmoqda...";
-      try {
-        const res = await fetch("{% url 'tasks:request_submit_otp' task.pk %}", {
-          method: "POST",
-          headers: {
-            "X-CSRFToken": "{{ csrf_token }}",
-            "X-Requested-With": "XMLHttpRequest",
-          },
-        });
-        const data = await res.json();
-        msgEl.style.display = "block";
-        if (res.ok && data.ok) {
-          msgEl.className = "alert alert-success";
-          msgEl.textContent = data.message || "OTP kod yuborildi.";
-        } else {
+    if (sendBtn && msgEl) {
+      sendBtn.addEventListener("click", async () => {
+        sendBtn.disabled = true;
+        sendBtn.textContent = "Yuborilmoqda...";
+        try {
+          const res = await fetch("{% url 'tasks:request_submit_otp' task.pk %}", {
+            method: "POST",
+            headers: {
+              "X-CSRFToken": "{{ csrf_token }}",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            credentials: "same-origin",
+          });
+          const data = await res.json();
+          msgEl.style.display = "block";
+          if (res.ok && data.ok) {
+            msgEl.className = "alert alert-success";
+            msgEl.textContent = data.message || "OTP kod yuborildi.";
+          } else {
+            msgEl.className = "alert alert-error";
+            msgEl.textContent = data.error || "OTP yuborishda xatolik.";
+          }
+        } catch (e) {
+          msgEl.style.display = "block";
           msgEl.className = "alert alert-error";
-          msgEl.textContent = data.error || "OTP yuborishda xatolik.";
+          msgEl.textContent = "Tarmoq xatoligi yuz berdi.";
+        } finally {
+          sendBtn.disabled = false;
+          sendBtn.textContent = "📩 Telefon raqamimga OTP kod yuborish";
         }
-      } catch (e) {
-        msgEl.style.display = "block";
-        msgEl.className = "alert alert-error";
-        msgEl.textContent = "Tarmoq xatoligi yuz berdi.";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "📩 Telefon raqamimga OTP kod yuborish";
-      }
-    });
+      });
+    }
+
+    if (submitForm && submitBtn) {
+      submitForm.addEventListener("submit", () => {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Yuborilmoqda...";
+      });
+    }
   })();
 </script>
 {% endblock %}
