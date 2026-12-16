@@ -22,11 +22,11 @@
   </div>
 
   {% if not is_telegram_linked %}
-    <a href="{% url 'accounts:link_telegram' %}" style="display:block; text-align:center; padding:11px 14px; border-radius:8px; background:#0284c7; color:#fff; text-decoration:none; font-weight:600;">
+    <a href="{% url 'auth:link_telegram' %}" style="display:block; text-align:center; padding:11px 14px; border-radius:8px; background:#0284c7; color:#fff; text-decoration:none; font-weight:600;">
       🔗 Telegramni ulash
     </a>
   {% else %}
-    <form method="post" action="{% url 'accounts:unlink_telegram' %}">
+    <form method="post" action="{% url 'auth:unlink_telegram' %}">
       {% csrf_token %}
       <button type="submit" class="btn-secondary">Telegramni uzish</button>
     </form>
