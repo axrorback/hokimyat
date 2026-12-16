@@ -1,0 +1,19 @@
+{% extends "auth/base.html" %}
+
+{% block title %}{{ role_title }}{% endblock %}
+
+{% block content %}
+  <h1>{{ role_title }}</h1>
+  <p class="subtitle">Sizga biriktirilgan yoki guruhingizdagi topshiriqlar</p>
+
+  {% for t in tasks %}
+    <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; margin-bottom:10px;">
+      <div><b>#{{ t.pk }} — {{ t.title }}</b> ({{ t.progress }}%)</div>
+      <div style="font-size:12px; color:#94a3b8; margin:4px 0 8px;">{{ t.get_status_display }}</div>
+      <a href="{% url 'tasks:detail' t.pk %}" style="color:#38bdf8; text-decoration:none; font-size:13px; margin-right:10px;">Batafsil</a>
+      <a href="{% url 'tasks:webapp_camera' %}?task={{ t.pk }}" style="color:#38bdf8; text-decoration:none; font-size:13px;">Rasm qo‘shish</a>
+    </div>
+  {% empty %}
+    <p class="subtitle">Sizga biriktirilgan topshiriqlar hozircha yo‘q.</p>
+  {% endfor %}
+{% endblock %}

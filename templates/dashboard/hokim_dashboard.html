@@ -1,0 +1,133 @@
+{% extends "auth/base.html" %}
+
+{% block title %}Hokim Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+  body { align-items: flex-start; }
+  .card { max-width: 1040px; width: 100%; }
+  .header-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn-link { display: inline-block; padding: 9px 14px; border-radius: 8px; background: #0284c7; color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .stat-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
+  .stat-num { font-size: 22px; font-weight: 700; color: #38bdf8; }
+  .stat-lbl { font-size: 12px; color: #94a3b8; }
+  .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; background: #0f172a; border: 1px solid #334155; padding: 12px; border-radius: 10px; margin-bottom: 18px; }
+  .filter-grid input, .filter-grid select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-size: 13px; }
+  .task-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .progress-wrap { background: #1e293b; height: 8px; border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .progress-bar { height: 100%; background: #38bdf8; }
+  .two-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #334155; }
+  .panel { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; font-size: 13px; }
+  .panel ul { margin: 8px 0 0; padding-left: 18px; }
+  .panel li { margin-bottom: 6px; }
+  a.small-link { color: #38bdf8; text-decoration: none; font-size: 13px; margin-right: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+  <div class="header-row">
+    <div>
+      <h1>Hokim Dashboard</h1>
+      <p class="subtitle" style="margin:0;">Topshiriqlar nazorati, filtrlash/qidiruv va yordamchilar/o‘rinbosarlar</p>
+    </div>
+    <a href="{% url 'tasks:create' %}" class="btn-link">+ Yangi topshiriq yaratish</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-num">{{ stats.total }}</div>
+      <div class="stat-lbl">Jami topshiriqlar</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">{{ stats.in_progress }}</div>
+      <div class="stat-lbl">Jarayonda (qisman)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">{{ stats.ready_for_review }}</div>
+      <div class="stat-lbl">Tekshiruvga yuborilgan</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">{{ stats.approved }}</div>
+      <div class="stat-lbl">Tasdiqlangan</div>
+    </div>
+  </div>
+
+  <form method="get" class="filter-grid">
+    <div>
+      <label for="{{ filter_form.q.id_for_label }}">{{ filter_form.q.label }}</label>
+      {{ filter_form.q }}
+    </div>
+    <div>
+      <label for="{{ filter_form.status.id_for_label }}">{{ filter_form.status.label }}</label>
+      {{ filter_form.status }}
+    </div>
+    <div>
+      <label for="{{ filter_form.priority.id_for_label }}">{{ filter_form.priority.label }}</label>
+      {{ filter_form.priority }}
+    </div>
+    <div>
+      <label for="{{ filter_form.assigned_to.id_for_label }}">{{ filter_form.assigned_to.label }}</label>
+      {{ filter_form.assigned_to }}
+    </div>
+    <div style="grid-column: 1 / -1; display:flex; gap:10px;">
+      <button type="submit" style="width:auto; padding:8px 18px; font-size:13px;">Filtrlash / Qidirish</button>
+      <a href="{% url 'dashboard:hokim' %}" style="display:inline-flex; align-items:center; padding:8px 14px; border-radius:8px; border:1px solid #475569; color:#cbd5e1; text-decoration:none; font-size:13px;">Tozalash</a>
+    </div>
+  </form>
+
+  <h3>Topshiriqlar ({{ tasks|length }})</h3>
+  {% for t in tasks %}
+    <div class="task-card">
+      <div style="font-weight:600; font-size:15px;">#{{ t.pk }} — {{ t.title }}</div>
+      <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
+        Holat: <b>{{ t.get_status_display }}</b> |
+        Muhimlik: <b>{{ t.get_priority_display }}</b> |
+        Foiz: <b>{{ t.progress }}%</b> |
+        O‘rinbosar: <b>{{ t.assigned_to }}</b>
+        {% if t.location_area %} | Hudud: <b>{{ t.location_area }}</b>{% endif %}
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" style="width: {{ t.progress }}%;"></div>
+      </div>
+      <div>
+        <a class="small-link" href="{% url 'tasks:detail' t.pk %}">Batafsil (rasmlar & log)</a>
+        <a class="small-link" href="{% url 'tasks:webapp_camera' %}?task={{ t.pk }}">Kamera WebApp</a>
+      </div>
+    </div>
+  {% empty %}
+    <p class="subtitle">Filtr/qidiruv bo‘yicha topshiriq topilmadi.</p>
+  {% endfor %}
+
+  <div class="two-cols">
+    <div class="panel">
+      <b>O‘rinbosarlar guruhlari va yordamchilar</b>
+      <ul>
+        {% for g in groups %}
+          <li>
+            <b>{{ g.title }}</b> — O‘rinbosar: <b>{{ g.orinbosar }}</b> (Tasklar: {{ g.tasks_count }})
+            {% if g.areas_note %}<br><span style="color:#94a3b8;">Hudud: {{ g.areas_note }}</span>{% endif %}
+            {% if g.members.all %}
+              <br><span style="color:#cbd5e1;">Yordamchilar:
+                {% for m in g.members.all %}{{ m }}{% if not forloop.last %}, {% endif %}{% endfor %}
+              </span>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li style="color:#94a3b8;">Faol guruhlar kiritilmagan.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="panel">
+      <b>Barcha faol yordamchilar ({{ yordamchilar|length }})</b>
+      <ul>
+        {% for y in yordamchilar %}
+          <li>{{ y }} ({{ y.phone_number }})</li>
+        {% empty %}
+          <li style="color:#94a3b8;">Yordamchi rolidagi foydalanuvchilar topilmadi.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endblock %}

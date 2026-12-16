@@ -1,0 +1,15 @@
+{% extends "auth/base.html" %}
+
+{% block title %}Tizim — Kirish{% endblock %}
+
+{% block content %}
+  <h1>Hokimiyat Topshiriqlar Tizimi</h1>
+  <p class="subtitle">
+    Brauzerda ruxsat etilgan telefon raqam (OTP) yoki Telegram WebApp orqali tizimga kiring.
+  </p>
+
+  <a href="{% url 'auth:login_phone' %}" style="display:block; text-align:center; padding:11px 14px; border-radius:8px; background:#0284c7; color:#fff; text-decoration:none; font-weight:600;">
+    📞 Telefon raqam orqali kirish (OTP)
+  </a>
+
+{% endblock %}
