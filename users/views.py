@@ -7,26 +7,29 @@ from django.urls import reverse, reverse_lazy
 from django.utils.crypto import get_random_string
 from django.views import View
 from django.views.generic import FormView, TemplateView
-
+from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import OTPVerifyForm, PhoneLoginForm, TelegramWebAppAuthForm
 from .models import AllowedPhoneNumber, LoginOTP
 from .service import EskizSMSService, normalize_uz_phone, verify_telegram_webapp_init_data
+import json
 
 User = get_user_model()
 
 
 class RoleRedirectMixin:
     def get_role_redirect_url(self, user) -> str:
-        role_map = getattr(
-            settings,
-            "ROLE_REDIRECT_MAP",
-            {
-                getattr(User.Roles, "HOKIM", "hokim"): "/",
-                getattr(User.Roles, "ORINBOSAR", "orinbosar"): "/",
-                getattr(User.Roles, "YORDAMCHI", "yordamchi"): "/",
-            },
-        )
-        target = role_map.get(user.role, "/")
+        hokim_role = getattr(User.Roles, "HOKIM", "hokim")
+        orinbosar_role = getattr(User.Roles, "ORINBOSAR", "orinbosar")
+        yordamchi_role = getattr(User.Roles, "YORDAMCHI", "yordamchi")
+
+        default_map = {
+            hokim_role: "dashboard:hokim",
+            orinbosar_role: "dashboard:orinbosar",
+            yordamchi_role: "dashboard:yordamchi",
+        }
+        role_map = getattr(settings, "ROLE_REDIRECT_MAP", default_map)
+        target = role_map.get(getattr(user, "role", None), "dashboard:hokim")
+
         try:
             return reverse(target)
         except Exception:
@@ -204,3 +207,74 @@ class ResendOTPView(View):
 
         messages.success(request, "Yangi tasdiqlash kodi yuborildi.")
         return redirect("auth:verify_otp")
+
+
+class ProfileView(LoginRequiredMixin, TemplateView):
+    """Foydalanuvchi profil sahifasi va Telegram ulash holati."""
+    template_name = "auth/profile.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        user = self.request.user
+        ctx["profile_user"] = user
+        ctx["is_telegram_linked"] = bool(user.telegram_id)
+        ctx["tg_form"] = TelegramWebAppAuthForm()
+        return ctx
+
+
+class LinkTelegramPageView(LoginRequiredMixin, TemplateView):
+    """Telegram WebApp ichida ochilib, joriy userga telegram_id ni ulaydigan sahifa."""
+    template_name = "auth/link_telegram.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["tg_form"] = TelegramWebAppAuthForm()
+        return ctx
+
+
+class LinkTelegramApiView(LoginRequiredMixin, View):
+    """Telegram initData ni tekshirib, telegram_id ni joriy login qilgan userga biriktiradi."""
+
+    def post(self, request, *args, **kwargs):
+        init_data = request.POST.get("init_data")
+        if not init_data and request.body:
+            try:
+                body = json.loads(request.body.decode("utf-8"))
+                init_data = body.get("init_data", "")
+            except Exception:
+                init_data = ""
+
+        parsed = verify_telegram_webapp_init_data(init_data or "", settings.TELEGRAM_BOT_TOKEN)
+        if not parsed or "user_obj" not in parsed:
+            return JsonResponse({"ok": False, "error": "Telegram initData yaroqsiz yoki topilmadi."}, status=400)
+
+        tg_user = parsed["user_obj"]
+        tg_id = str(tg_user.get("id", "")).strip()
+        if not tg_id:
+            return JsonResponse({"ok": False, "error": "Telegram ID aniqlanmadi."}, status=400)
+
+        # Ushbu telegram_id boshqa faol userga biriktirilganligini tekshirish
+        existing = User.objects.filter(telegram_id=tg_id).exclude(pk=request.user.pk).first()
+        if existing:
+            return JsonResponse(
+                {"ok": False, "error": "Bu Telegram akkaunt allaqachon boshqa foydalanuvchiga biriktirilgan."},
+                status=400,
+            )
+
+        user = request.user
+        user.telegram_id = tg_id
+        user.save(update_fields=["telegram_id"])
+
+        messages.success(request, f"Telegram akkauntingiz (ID: {tg_id}) muvaffaqiyatli ulandi.")
+        return JsonResponse({"ok": True, "telegram_id": tg_id, "redirect_url": reverse_lazy("accounts:profile")})
+
+
+class UnlinkTelegramView(LoginRequiredMixin, View):
+    """Xohlaganda ulangan Telegram ID ni uzish."""
+
+    def post(self, request, *args, **kwargs):
+        user = request.user
+        user.telegram_id = None
+        user.save(update_fields=["telegram_id"])
+        messages.info(request, "Telegram akkaunt uzildi.")
+        return redirect("accounts:profile")
