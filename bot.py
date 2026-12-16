@@ -30,7 +30,7 @@ from users.service import normalize_uz_phone
 User = get_user_model()
 
 BOT_TOKEN = settings.TELEGRAM_BOT_TOKEN
-WEBAPP_URL = "https://bot.axror.cloud/auth/tg-login/"
+WEBAPP_URL = "https://bot.agropulse.uz/auth/tg-login/"
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
