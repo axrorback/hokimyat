@@ -27,9 +27,9 @@ SECRET_KEY = 'django-insecure-6n*l1h2w-5g-^5*+95=x)1=)&=eso3ocbwli6&!#64&3n(oxh&
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['hokimyat-demo.agropulse.uz','localhost','127.0.0.1']
 
-CSRF_TRUSTED_ORIGINS = ['https://bot.agropulse.uz','http://127.0.0.1:8000']
+CSRF_TRUSTED_ORIGINS = ['https://hokimyat-demo.agropulse.uz','http://127.0.0.1:8000']
 
 CORS_ALLOW_ALL_ORIGINS = True
 
