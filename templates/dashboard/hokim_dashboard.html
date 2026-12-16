@@ -1,133 +1,486 @@
 {% extends "auth/base.html" %}
+{% load static %}
 
-{% block title %}Hokim Dashboard{% endblock %}
+{% block title %}Hokim Dashboard — Topshiriqlar nazorati{% endblock %}
+
+{% block card_modifier %}card--wide{% endblock %}
 
 {% block extra_head %}
 <style>
-  body { align-items: flex-start; }
-  .card { max-width: 1040px; width: 100%; }
-  .header-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-  .btn-link { display: inline-block; padding: 9px 14px; border-radius: 8px; background: #0284c7; color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 18px; }
-  .stat-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
-  .stat-num { font-size: 22px; font-weight: 700; color: #38bdf8; }
-  .stat-lbl { font-size: 12px; color: #94a3b8; }
-  .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; background: #0f172a; border: 1px solid #334155; padding: 12px; border-radius: 10px; margin-bottom: 18px; }
-  .filter-grid input, .filter-grid select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-size: 13px; }
-  .task-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
-  .progress-wrap { background: #1e293b; height: 8px; border-radius: 999px; overflow: hidden; margin: 8px 0; }
-  .progress-bar { height: 100%; background: #38bdf8; }
-  .two-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #334155; }
-  .panel { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; font-size: 13px; }
-  .panel ul { margin: 8px 0 0; padding-left: 18px; }
-  .panel li { margin-bottom: 6px; }
-  a.small-link { color: #38bdf8; text-decoration: none; font-size: 13px; margin-right: 12px; }
+  .dash-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .dash-header .subtitle {
+    margin: 4px 0 0;
+  }
+
+  .dash-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-compact {
+    width: auto;
+    padding: 9px 15px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  .btn-outline-compact {
+    width: auto;
+    margin-top: 0;
+    padding: 9px 14px;
+    font-size: 13px;
+    border-radius: 8px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Statistika kartalari */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-top: 3px solid var(--accent-navy);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .stat-card--gold {
+    border-top-color: var(--accent-gold);
+  }
+
+  .stat-num {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--accent-navy);
+    line-height: 1.2;
+  }
+
+  .stat-label {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  /* Filtr va qidiruv paneli */
+  .filter-panel {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 22px;
+  }
+
+  .filter-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-navy);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .filter-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  /* Topshiriqlar ro'yxati */
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .section-count {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .task-item {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--accent-navy);
+    border-radius: 10px;
+    padding: 15px 16px;
+    margin-bottom: 12px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .task-item:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  }
+
+  .task-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .task-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .task-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    color: var(--accent-navy);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .badge--gold {
+    background: var(--accent-gold-soft);
+    color: #7c5806;
+    border-color: rgba(184, 139, 30, 0.35);
+  }
+
+  .task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .task-meta span strong {
+    color: var(--text-secondary);
+  }
+
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-elevated);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-navy), #2563eb);
+    border-radius: 999px;
+  }
+
+  .progress-pct {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent-navy);
+    min-width: 40px;
+    text-align: right;
+  }
+
+  .task-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 13px;
+  }
+
+  .task-links a {
+    color: var(--accent-link);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .task-links a:hover {
+    text-decoration: underline;
+  }
+
+  /* Guruhlar va yordamchilar bo'limi */
+  .roster-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .roster-card {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .roster-list {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+  }
+
+  .roster-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 13px;
+  }
+
+  .roster-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .roster-sub {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  /* Telefon va Telegram Mini App moslashuvi */
+  @media (max-width: 900px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .filter-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .roster-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .card--wide {
+      padding: 16px;
+      border-radius: 10px;
+    }
+    .stats-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat-card {
+      padding: 11px 12px;
+    }
+    .stat-num {
+      font-size: 20px;
+    }
+    .filter-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .dash-actions,
+    .filter-actions {
+      width: 100%;
+    }
+    .dash-actions .btn-compact,
+    .filter-actions button,
+    .filter-actions a {
+      flex: 1;
+      width: auto;
+    }
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-  <div class="header-row">
+  <div class="dash-header">
     <div>
       <h1>Hokim Dashboard</h1>
-      <p class="subtitle" style="margin:0;">Topshiriqlar nazorati, filtrlash/qidiruv va yordamchilar/o‘rinbosarlar</p>
+      <p class="subtitle">Topshiriqlar ijrosi nazorati, qidiruv/filtrlash va guruhlar/yordamchilar</p>
     </div>
-    <a href="{% url 'tasks:create' %}" class="btn-link">+ Yangi topshiriq yaratish</a>
+    <div class="dash-actions">
+      <a href="{% url 'tasks:list' %}" class="btn-secondary btn-outline-compact">Barcha topshiriqlar</a>
+      <a href="{% url 'tasks:create' %}" class="btn-primary btn-compact">+ Yangi topshiriq</a>
+    </div>
   </div>
 
-  <div class="stats">
-    <div class="stat-box">
+  <div class="stats-grid">
+    <div class="stat-card">
       <div class="stat-num">{{ stats.total }}</div>
-      <div class="stat-lbl">Jami topshiriqlar</div>
+      <div class="stat-label">Jami topshiriqlar</div>
     </div>
-    <div class="stat-box">
+    <div class="stat-card stat-card--gold">
       <div class="stat-num">{{ stats.in_progress }}</div>
-      <div class="stat-lbl">Jarayonda (qisman)</div>
+      <div class="stat-label">Jarayonda (qisman)</div>
     </div>
-    <div class="stat-box">
+    <div class="stat-card">
       <div class="stat-num">{{ stats.ready_for_review }}</div>
-      <div class="stat-lbl">Tekshiruvga yuborilgan</div>
+      <div class="stat-label">Tekshiruvga yuborilgan</div>
     </div>
-    <div class="stat-box">
+    <div class="stat-card stat-card--gold">
       <div class="stat-num">{{ stats.approved }}</div>
-      <div class="stat-lbl">Tasdiqlangan</div>
+      <div class="stat-label">Tasdiqlangan</div>
     </div>
   </div>
 
-  <form method="get" class="filter-grid">
-    <div>
-      <label for="{{ filter_form.q.id_for_label }}">{{ filter_form.q.label }}</label>
-      {{ filter_form.q }}
+  <form method="get" class="filter-panel">
+    <div class="filter-title">Filtrlash va qidiruv</div>
+    <div class="filter-grid">
+      <div>
+        <label for="{{ filter_form.q.id_for_label }}">{{ filter_form.q.label }}</label>
+        {{ filter_form.q }}
+      </div>
+      <div>
+        <label for="{{ filter_form.status.id_for_label }}">{{ filter_form.status.label }}</label>
+        {{ filter_form.status }}
+      </div>
+      <div>
+        <label for="{{ filter_form.priority.id_for_label }}">{{ filter_form.priority.label }}</label>
+        {{ filter_form.priority }}
+      </div>
+      <div>
+        <label for="{{ filter_form.assigned_to.id_for_label }}">{{ filter_form.assigned_to.label }}</label>
+        {{ filter_form.assigned_to }}
+      </div>
     </div>
-    <div>
-      <label for="{{ filter_form.status.id_for_label }}">{{ filter_form.status.label }}</label>
-      {{ filter_form.status }}
-    </div>
-    <div>
-      <label for="{{ filter_form.priority.id_for_label }}">{{ filter_form.priority.label }}</label>
-      {{ filter_form.priority }}
-    </div>
-    <div>
-      <label for="{{ filter_form.assigned_to.id_for_label }}">{{ filter_form.assigned_to.label }}</label>
-      {{ filter_form.assigned_to }}
-    </div>
-    <div style="grid-column: 1 / -1; display:flex; gap:10px;">
-      <button type="submit" style="width:auto; padding:8px 18px; font-size:13px;">Filtrlash / Qidirish</button>
-      <a href="{% url 'dashboard:hokim' %}" style="display:inline-flex; align-items:center; padding:8px 14px; border-radius:8px; border:1px solid #475569; color:#cbd5e1; text-decoration:none; font-size:13px;">Tozalash</a>
+    <div class="filter-actions">
+      <button type="submit" class="btn-compact">Qo‘llash</button>
+      <a href="{% url 'dashboard:hokim' %}" class="btn-secondary btn-outline-compact">Tozalash</a>
     </div>
   </form>
 
-  <h3>Topshiriqlar ({{ tasks|length }})</h3>
+  <div class="section-head">
+    <h2 style="margin:0;">Topshiriqlar</h2>
+    <span class="section-count">{{ tasks|length }} ta natija</span>
+  </div>
+
   {% for t in tasks %}
-    <div class="task-card">
-      <div style="font-weight:600; font-size:15px;">#{{ t.pk }} — {{ t.title }}</div>
-      <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
-        Holat: <b>{{ t.get_status_display }}</b> |
-        Muhimlik: <b>{{ t.get_priority_display }}</b> |
-        Foiz: <b>{{ t.progress }}%</b> |
-        O‘rinbosar: <b>{{ t.assigned_to }}</b>
-        {% if t.location_area %} | Hudud: <b>{{ t.location_area }}</b>{% endif %}
+    <div class="task-item">
+      <div class="task-top">
+        <div class="task-title">#{{ t.pk }} — {{ t.title }}</div>
+        <div class="task-badges">
+          <span class="badge">{{ t.get_status_display }}</span>
+          <span class="badge badge--gold">{{ t.get_priority_display }}</span>
+        </div>
       </div>
-      <div class="progress-wrap">
-        <div class="progress-bar" style="width: {{ t.progress }}%;"></div>
+
+      <div class="task-meta">
+        <span>O‘rinbosar: <strong>{{ t.assigned_to }}</strong></span>
+        {% if t.location_area %}
+          <span>Hudud: <strong>{{ t.location_area }}</strong></span>
+        {% endif %}
+        {% if t.tg_group %}
+          <span>Guruh: <strong>{{ t.tg_group.title }}</strong></span>
+        {% endif %}
       </div>
-      <div>
-        <a class="small-link" href="{% url 'tasks:detail' t.pk %}">Batafsil (rasmlar & log)</a>
-        <a class="small-link" href="{% url 'tasks:webapp_camera' %}?task={{ t.pk }}">Kamera WebApp</a>
+
+      <div class="progress-row">
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ t.progress }}%;"></div>
+        </div>
+        <div class="progress-pct">{{ t.progress }}%</div>
+      </div>
+
+      <div class="task-links">
+        <a href="{% url 'tasks:detail' t.pk %}">Batafsil (rasmlar &amp; log) →</a>
+        <a href="{% url 'tasks:webapp_camera' %}?task={{ t.pk }}">Kamera WebApp</a>
       </div>
     </div>
   {% empty %}
-    <p class="subtitle">Filtr/qidiruv bo‘yicha topshiriq topilmadi.</p>
+    <div class="roster-card" style="text-align:center;">
+      <p class="subtitle" style="margin:0;">Tanlangan filtr yoki qidiruv so‘rovi bo‘yicha topshiriq topilmadi.</p>
+    </div>
   {% endfor %}
 
-  <div class="two-cols">
-    <div class="panel">
-      <b>O‘rinbosarlar guruhlari va yordamchilar</b>
-      <ul>
+  <div class="roster-grid">
+    <div class="roster-card">
+      <h3>O‘rinbosarlar guruhlari ({{ groups|length }})</h3>
+      <ul class="roster-list">
         {% for g in groups %}
-          <li>
-            <b>{{ g.title }}</b> — O‘rinbosar: <b>{{ g.orinbosar }}</b> (Tasklar: {{ g.tasks_count }})
-            {% if g.areas_note %}<br><span style="color:#94a3b8;">Hudud: {{ g.areas_note }}</span>{% endif %}
+          <li class="roster-item">
+            <strong>{{ g.title }}</strong> · <code>{{ g.tasks_count }} ta task</code>
+            <span class="roster-sub">O‘rinbosar: <strong>{{ g.orinbosar }}</strong></span>
+            {% if g.areas_note %}
+              <span class="roster-sub">Hudud: {{ g.areas_note }}</span>
+            {% endif %}
             {% if g.members.all %}
-              <br><span style="color:#cbd5e1;">Yordamchilar:
-                {% for m in g.members.all %}{{ m }}{% if not forloop.last %}, {% endif %}{% endfor %}
+              <span class="roster-sub">
+                Yordamchilar: {% for m in g.members.all %}{{ m }}{% if not forloop.last %}, {% endif %}{% endfor %}
               </span>
             {% endif %}
           </li>
         {% empty %}
-          <li style="color:#94a3b8;">Faol guruhlar kiritilmagan.</li>
+          <li class="roster-item" style="color:var(--text-muted);">Faol o‘rinbosar guruhlari kiritilmagan.</li>
         {% endfor %}
       </ul>
     </div>
 
-    <div class="panel">
-      <b>Barcha faol yordamchilar ({{ yordamchilar|length }})</b>
-      <ul>
+    <div class="roster-card">
+      <h3>Faol yordamchilar ({{ yordamchilar|length }})</h3>
+      <ul class="roster-list">
         {% for y in yordamchilar %}
-          <li>{{ y }} ({{ y.phone_number }})</li>
+          <li class="roster-item">
+            <strong>{{ y }}</strong>
+            <span class="roster-sub">Telefon: {{ y.phone_number|default:"Kiritilmagan" }}</span>
+          </li>
         {% empty %}
-          <li style="color:#94a3b8;">Yordamchi rolidagi foydalanuvchilar topilmadi.</li>
+          <li class="roster-item" style="color:var(--text-muted);">Yordamchi rolidagi foydalanuvchilar topilmadi.</li>
         {% endfor %}
       </ul>
     </div>
   </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+  })();
+</script>
 {% endblock %}
