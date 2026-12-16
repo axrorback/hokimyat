@@ -1,0 +1,85 @@
+{% extends "auth/base.html" %}
+
+{% block title %}Telegramni ulash{% endblock %}
+
+{% block content %}
+  <h1>Telegramni ulash</h1>
+  <p class="subtitle">
+    Telegram akkauntingizni tizimga ulash uchun ushbu sahifani Telegram WebApp ichida oching.
+  </p>
+
+  <div id="tg-status" class="alert alert-success" style="display:none;"></div>
+
+  <form id="link-tg-form" method="post" action="{% url 'accounts:link_telegram_api' %}">
+    {% csrf_token %}
+    {{ tg_form.init_data }}
+    <button type="button" id="manual-link-btn">🔗 Hoziroq ulash (Telegram WebApp)</button>
+  </form>
+
+  <div class="footer-link">
+    <a href="{% url 'accounts:profile' %}">← Profilga qaytish</a>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const form = document.getElementById("link-tg-form");
+    const initInput = form.querySelector('input[name="init_data"]');
+    const statusEl = document.getElementById("tg-status");
+    const btn = document.getElementById("manual-link-btn");
+
+    function showMsg(text, isError) {
+      statusEl.style.display = "block";
+      statusEl.className = isError ? "alert alert-error" : "alert alert-success";
+      statusEl.textContent = text;
+    }
+
+    async function sendInitData() {
+      const initData = (tg && tg.initData) || "";
+      if (!initData) {
+        showMsg("Telegram initData topilmadi. Sahifani Telegram ichidagi Mini App / WebApp orqali oching.", true);
+        return;
+      }
+      initInput.value = initData;
+      btn.disabled = true;
+      btn.textContent = "Ulanmoqda...";
+
+      try {
+        const res = await fetch(form.action, {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "X-Requested-With": "XMLHttpRequest",
+          },
+          body: new FormData(form),
+          credentials: "same-origin",
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          showMsg(`✅ Telegram ulandi (ID: ${data.telegram_id}). Profilga o‘tilmoqda...`, false);
+          window.location.href = data.redirect_url || "{% url 'accounts:profile' %}";
+        } else {
+          showMsg("❌ " + (data.error || "Ulashda xatolik yuz berdi."), true);
+        }
+      } catch (e) {
+        showMsg("❌ Tarmoq xatoligi yuz berdi.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔗 Hoziroq ulash (Telegram WebApp)";
+      }
+    }
+
+    btn.addEventListener("click", sendInitData);
+    if (tg && tg.initData) {
+      sendInitData();
+    }
+  })();
+</script>
+{% endblock %}
