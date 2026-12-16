@@ -364,7 +364,7 @@
         {% if request.user.is_authenticated %}
           <a href="{% url 'dashboard:role_redirect' %}">Bosh panel</a>
           <a href="{% url 'tasks:list' %}">Topshiriqlar</a>
-          <a href="{% url 'accounts:profile' %}">Profil</a>
+          <a href="{% url 'auth:profile' %}">Profil</a>
           <span class="gov-user-badge">
             {{ request.user }} · <strong>{{ request.user.role }}</strong>
           </span>
