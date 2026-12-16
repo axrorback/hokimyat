@@ -10,14 +10,14 @@
 
   <div id="tg-status" class="alert alert-success" style="display:none;"></div>
 
-  <form id="link-tg-form" method="post" action="{% url 'accounts:link_telegram_api' %}">
+  <form id="link-tg-form" method="post" action="{% url 'auth:link_telegram_api' %}">
     {% csrf_token %}
     {{ tg_form.init_data }}
     <button type="button" id="manual-link-btn">🔗 Hoziroq ulash (Telegram WebApp)</button>
   </form>
 
   <div class="footer-link">
-    <a href="{% url 'accounts:profile' %}">← Profilga qaytish</a>
+    <a href="{% url 'auth:profile' %}">← Profilga qaytish</a>
   </div>
 {% endblock %}
 
@@ -64,7 +64,7 @@
         const data = await res.json();
         if (res.ok && data.ok) {
           showMsg(`✅ Telegram ulandi (ID: ${data.telegram_id}). Profilga o‘tilmoqda...`, false);
-          window.location.href = data.redirect_url || "{% url 'accounts:profile' %}";
+          window.location.href = data.redirect_url || "{% url 'auth:profile' %}";
         } else {
           showMsg("❌ " + (data.error || "Ulashda xatolik yuz berdi."), true);
         }
