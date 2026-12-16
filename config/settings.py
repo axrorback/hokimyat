@@ -29,7 +29,7 @@ DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 
-CSRF_TRUSTED_ORIGINS = ['https://bot.agropulse.uz']
+CSRF_TRUSTED_ORIGINS = ['https://bot.agropulse.uz','http://127.0.0.1:8000']
 
 CORS_ALLOW_ALL_ORIGINS = True
 
@@ -157,3 +157,9 @@ TASK_EVIDENCE_WEBAPP_URL = os.getenv("TASK_EVIDENCE_WEBAPP_URL")
 LOGIN_URL = "/auth/login/"
 TELEGRAM_MINIAPP_SHORT_NAME = "app"
 TELEGRAM_BOT_USERNAME = "qorakolhokimyatbot"
+
+ROLE_REDIRECT_MAP = {
+    "hokim": "dashboard:hokim",
+    "orinbosar": "dashboard:orinbosar",
+    "yordamchi": "dashboard:yordamchi",
+}
